@@ -1,8 +1,13 @@
 ---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
 interface Props {
+  no: number;
   title: string;
   description: string;
-  image?: string;
+  image?: ImageMetadata;
+  imageUrl?: string;
   url?: string;
   github?: string;
   tags: string[];
@@ -10,10 +15,12 @@ interface Props {
   featured?: boolean;
 }
 
-const { title, description, image, url, github, tags, category, featured = false } = Astro.props;
-
+const { no, title, description, image, imageUrl, url, github, tags, category, featured = false } = Astro.props;
 const href = url || github || '#';
 const isExternal = href.startsWith('http');
+const catLabel: Record<string, string> = {
+  project: 'Project', publication: 'Publication', certification: 'Certificate', education: 'Education',
+};
 ---
 
 <a
@@ -21,37 +28,34 @@ const isExternal = href.startsWith('http');
   target={isExternal ? '_blank' : undefined}
   rel={isExternal ? 'noopener' : undefined}
   class:list={[
-    'project-card group block rounded-2xl overflow-hidden border border-stone dark:border-campfire-border bg-warm-white dark:bg-campfire transition-all duration-300 hover:shadow-xl hover:-translate-y-1',
-    { 'md:col-span-2 md:row-span-2': featured },
+    'project-card group flex flex-col h-full bg-warm-white dark:bg-campfire border border-stone dark:border-campfire-border transition-[transform,box-shadow] duration-500 ease-[var(--ease-trail)] hover:-translate-y-1 hover:shadow-[0_18px_40px_-20px] hover:shadow-slate/40 dark:hover:shadow-black',
+    { 'md:col-span-2': featured },
   ]}
-  style="perspective: 800px;"
 >
-  {image && (
-    <div class="relative overflow-hidden aspect-video">
-      <img
-        src={image}
-        alt={title}
-        class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-        loading="lazy"
-      />
-      <div class="absolute inset-0 bg-gradient-to-t from-slate/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-      <span class="absolute top-3 right-3 px-2 py-0.5 text-[10px] uppercase tracking-wider font-medium bg-parchment/90 dark:bg-night/90 text-graphite dark:text-dim rounded-full border border-stone dark:border-campfire-border">
-        {category}
-      </span>
+  {(image || imageUrl) && (
+    <div class:list={['relative overflow-hidden border-b border-stone dark:border-campfire-border', featured ? 'aspect-[2/1]' : 'aspect-video']}>
+      {image ? (
+        <Image src={image} alt="" widths={[400, 800]} sizes="(min-width: 768px) 50vw, 100vw" class="specimen w-full h-full object-cover" loading="lazy" />
+      ) : (
+        <img src={imageUrl} alt="" class="specimen w-full h-full object-cover" loading="lazy" decoding="async" />
+      )}
     </div>
   )}
-
-  <div class="p-5 space-y-3">
-    <h3 class="font-heading text-lg text-slate dark:text-moonstone group-hover:text-trail-orange dark:group-hover:text-trail-orange-dark transition-colors">
+  <div class="flex-1 flex flex-col p-5 gap-3">
+    <div class="flex items-baseline justify-between gap-4 font-mono text-[11px] text-graphite dark:text-dim">
+      <span>No. {String(no).padStart(2, '0')}</span>
+      <span class="uppercase tracking-[0.16em]">{catLabel[category] ?? category}</span>
+    </div>
+    <h3 class="text-2xl leading-tight text-slate dark:text-moonstone group-hover:text-trail-orange dark:group-hover:text-trail-orange-dark transition-colors">
       {title}
     </h3>
-    <p class="text-sm text-graphite dark:text-dim leading-relaxed line-clamp-2">{description}</p>
-    <div class="flex flex-wrap gap-1.5">
-      {tags.map(tag => (
-        <span class="px-2 py-0.5 text-[11px] rounded-full bg-forest-green/10 text-forest-green dark:bg-forest-green-dark/10 dark:text-forest-green-dark border border-forest-green/20 dark:border-forest-green-dark/20">
-          {tag}
-        </span>
-      ))}
-    </div>
+    <p class="text-sm text-graphite dark:text-dim leading-relaxed line-clamp-3">{description}</p>
+    <p class="mt-auto pt-2 font-mono text-[11px] text-graphite dark:text-dim">{tags.join(' · ')}</p>
   </div>
 </a>
+
+<style>
+  /* Plates arrive as a sepia print and take their colour on hover */
+  .specimen { filter: sepia(.55) saturate(.7) contrast(.95); transition: filter .6s var(--ease-trail), transform 1.2s var(--ease-trail); }
+  .project-card:hover .specimen, .project-card:focus-visible .specimen { filter: none; transform: scale(1.03); }
+</style>

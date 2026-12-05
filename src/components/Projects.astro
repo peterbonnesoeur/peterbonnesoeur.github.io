@@ -2,66 +2,55 @@
 import { getCollection } from 'astro:content';
 import ProjectCard from './ProjectCard.astro';
 import TopoDivider from './TopoDivider.astro';
+import SectionSign from './SectionSign.astro';
 
-const allProjects = await getCollection('projects');
-const sorted = allProjects.sort((a, b) => a.data.order - b.data.order);
+const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const filters = [
+  { id: 'all', label: 'All' },
+  { id: 'project', label: 'Projects' },
+  { id: 'publication', label: 'Publications' },
+  { id: 'certification', label: 'Certificates' },
+];
 ---
 
-<section id="projects" class="max-w-6xl mx-auto px-6 py-24">
+<section id="projects" aria-labelledby="projects-title" class="max-w-6xl mx-auto px-6 py-24">
   <TopoDivider />
+  <SectionSign waypoint="03" place="Summit Log" time="2 min" title="The summit register" lede="Things I've built, published and certified. Each entry signed on the way up." id="projects-title" />
 
-  <div class="flex items-end justify-between mb-12">
-    <div>
-      <h2 class="text-3xl md:text-4xl font-heading text-slate dark:text-moonstone">Projects</h2>
-      <p class="text-graphite dark:text-dim mt-2">Things I've built, published, and experimented with.</p>
-    </div>
+  <div class="flex flex-wrap gap-0 mb-8 border-b border-slate/70 dark:border-moonstone/40" role="group" aria-label="Filter entries">
+    {filters.map((f, i) => (
+      <button
+        type="button"
+        class="filter-btn -mb-px px-4 py-2 text-[12px] uppercase tracking-[0.14em] border border-transparent text-graphite dark:text-dim hover:text-slate dark:hover:text-moonstone aria-pressed:border-slate/70 aria-pressed:border-b-parchment aria-pressed:bg-parchment aria-pressed:text-slate dark:aria-pressed:border-moonstone/40 dark:aria-pressed:border-b-night dark:aria-pressed:bg-night dark:aria-pressed:text-moonstone cursor-pointer transition-colors"
+        data-filter={f.id}
+        aria-pressed={i === 0 ? 'true' : 'false'}
+      >
+        {f.label}
+      </button>
+    ))}
   </div>
 
-  <!-- Filter buttons -->
-  <div class="flex flex-wrap gap-2 mb-8" id="project-filters">
-    <button class="filter-btn active px-3 py-1.5 text-sm rounded-full border border-stone dark:border-campfire-border bg-trail-orange text-white dark:bg-trail-orange-dark cursor-pointer transition-all" data-filter="all">All</button>
-    <button class="filter-btn px-3 py-1.5 text-sm rounded-full border border-stone dark:border-campfire-border bg-warm-white dark:bg-campfire text-graphite dark:text-dim cursor-pointer hover:border-trail-orange dark:hover:border-trail-orange-dark transition-all" data-filter="project">Projects</button>
-    <button class="filter-btn px-3 py-1.5 text-sm rounded-full border border-stone dark:border-campfire-border bg-warm-white dark:bg-campfire text-graphite dark:text-dim cursor-pointer hover:border-trail-orange dark:hover:border-trail-orange-dark transition-all" data-filter="publication">Publications</button>
-    <button class="filter-btn px-3 py-1.5 text-sm rounded-full border border-stone dark:border-campfire-border bg-warm-white dark:bg-campfire text-graphite dark:text-dim cursor-pointer hover:border-trail-orange dark:hover:border-trail-orange-dark transition-all" data-filter="certification">Certifications</button>
-  </div>
-
-  <!-- Bento grid -->
   <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="projects-grid">
-    {sorted.map(project => (
-      <div class="project-item" data-category={project.data.category}>
-        <ProjectCard
-          title={project.data.title}
-          description={project.data.description}
-          image={project.data.image}
-          url={project.data.url}
-          github={project.data.github}
-          tags={project.data.tags}
-          category={project.data.category}
-          featured={project.data.featured}
-        />
+    {projects.map((p, i) => (
+      <div class:list={['project-item', { 'md:col-span-2': p.data.featured && i < 2 }]} data-category={p.data.category}>
+        <ProjectCard no={i + 1} {...p.data} featured={p.data.featured && i < 2} />
       </div>
     ))}
   </div>
+  <p id="projects-empty" class="hidden text-graphite dark:text-dim py-8">Nothing signed here yet.</p>
 </section>
 
-<script is:inline>
-  document.querySelectorAll('.filter-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.filter-btn').forEach(b => {
-        b.classList.remove('bg-trail-orange', 'dark:bg-trail-orange-dark', 'text-white', 'active');
-        b.classList.add('bg-warm-white', 'dark:bg-campfire', 'text-graphite', 'dark:text-dim');
-      });
-      btn.classList.add('bg-trail-orange', 'dark:bg-trail-orange-dark', 'text-white', 'active');
-      btn.classList.remove('bg-warm-white', 'dark:bg-campfire', 'text-graphite', 'dark:text-dim');
-
-      const filter = btn.getAttribute('data-filter');
-      document.querySelectorAll('.project-item').forEach(item => {
-        if (filter === 'all' || item.getAttribute('data-category') === filter) {
-          item.style.display = '';
-        } else {
-          item.style.display = 'none';
-        }
-      });
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>('.filter-btn');
+  buttons.forEach(btn => btn.addEventListener('click', () => {
+    buttons.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    const f = btn.dataset.filter;
+    let shown = 0;
+    document.querySelectorAll<HTMLElement>('.project-item').forEach(item => {
+      const on = f === 'all' || item.dataset.category === f;
+      item.hidden = !on;
+      if (on) shown++;
     });
-  });
+    document.getElementById('projects-empty')?.classList.toggle('hidden', shown > 0);
+  }));
 </script>

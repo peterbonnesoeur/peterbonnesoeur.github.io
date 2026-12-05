@@ -1,65 +1,84 @@
 ---
 import TopoDivider from './TopoDivider.astro';
+import SectionSign from './SectionSign.astro';
+
+const entries = [
+  { when: 'Any day', who: 'Email', what: 'maxime.bonn@gmail.com', href: 'mailto:maxime.bonn@gmail.com?subject=Hello from your website', ext: false },
+  { when: '15 or 30 min', who: 'Book a call', what: 'Pick a slot on Cal.com', href: 'https://cal.com/max-bonn-9enstb', ext: true },
+  { when: 'Daily', who: 'Buy me a coffee', what: 'Fuel the caffeine addiction', href: 'https://buymeacoffee.com/maximebonnesoeur', ext: true },
+];
 ---
 
-<section id="contact" class="max-w-6xl mx-auto px-6 py-24">
+<section id="contact" aria-labelledby="contact-title" class="max-w-6xl mx-auto px-6 py-24">
   <TopoDivider />
+  <SectionSign waypoint="04" place="Finish Line" time="1 min" title="Sign the summit book" lede="Whether it's ML, a project, or trail running around the Uetliberg, leave a line. It lands in my inbox." id="contact-title" />
 
-  <h2 class="text-3xl md:text-4xl font-heading text-slate dark:text-moonstone mb-4">Let's Connect</h2>
-  <p class="text-graphite dark:text-dim mb-12 max-w-xl">
-    Whether you want to discuss ML, collaborate on a project, or just chat about trail running around Uetliberg. I'd love to hear from you.
-  </p>
-
-  <div class="grid md:grid-cols-3 gap-6">
-    <!-- Email card -->
-    <a
-      href="mailto:maxime.bonn@gmail.com?subject=Hello from your website"
-      class="group p-6 bg-warm-white dark:bg-campfire rounded-2xl border border-stone dark:border-campfire-border hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
-    >
-      <div class="w-12 h-12 rounded-full bg-trail-orange/10 dark:bg-trail-orange-dark/10 flex items-center justify-center mb-4">
-        <svg class="w-6 h-6 text-trail-orange dark:text-trail-orange-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
-        </svg>
+  <div class="grid lg:grid-cols-[1fr_380px] gap-10 items-start">
+    <!-- The book -->
+    <div class="gipfelbuch relative bg-warm-white dark:bg-campfire border border-stone dark:border-campfire-border shadow-[0_18px_40px_-24px] shadow-slate/40 dark:shadow-black">
+      <div class="flex items-center justify-between px-6 py-3 border-b-2 border-ridge-red">
+        <span class="eyebrow">Gipfelbuch · Uto Kulm · 869 m</span>
+        <span class="font-mono text-[11px] text-graphite dark:text-dim" id="gb-date"></span>
       </div>
-      <h3 class="font-heading text-lg text-slate dark:text-moonstone group-hover:text-trail-orange dark:group-hover:text-trail-orange-dark transition-colors mb-1">Email</h3>
-      <p class="text-sm text-graphite dark:text-dim">maxime.bonn@gmail.com</p>
-    </a>
+      <form id="gb-form" class="px-6 pb-6">
+        <div class="grid grid-cols-[96px_1fr] text-[12px] uppercase tracking-[0.14em] text-graphite dark:text-dim border-b border-stone dark:border-campfire-border py-2">
+          <span>Date</span><span>Name · message</span>
+        </div>
+        {entries.map(e => (
+          <a href={e.href} target={e.ext ? '_blank' : undefined} rel={e.ext ? 'noopener' : undefined}
+            class="group grid grid-cols-[96px_1fr] items-baseline py-3 border-b border-stone/70 dark:border-campfire-border/70 hover:bg-signal/15 transition-colors">
+            <span class="font-mono text-[12px] text-graphite dark:text-dim">{e.when}</span>
+            <span><span class="font-heading text-xl text-slate dark:text-moonstone group-hover:text-trail-orange dark:group-hover:text-trail-orange-dark">{e.who}</span>
+            <span class="text-sm text-graphite dark:text-dim"> · {e.what}</span></span>
+          </a>
+        ))}
+        <label class="grid grid-cols-[96px_1fr] items-baseline py-3 border-b border-stone/70 dark:border-campfire-border/70">
+          <span class="font-mono text-[12px] text-trail-orange dark:text-trail-orange-dark">Today</span>
+          <input name="name" required maxlength="80" autocomplete="name" placeholder="Your name" class="gb-input font-heading text-xl" />
+        </label>
+        <label class="grid grid-cols-[96px_1fr] items-start py-3 border-b border-stone/70 dark:border-campfire-border/70">
+          <span class="font-mono text-[12px] text-graphite dark:text-dim pt-1">Message</span>
+          <textarea name="message" required rows="3" maxlength="2000" placeholder="What brought you up here?" class="gb-input text-[15px] leading-[2rem] resize-none"></textarea>
+        </label>
+        <div class="flex items-center justify-between gap-4 pt-5">
+          <p class="text-[12px] text-graphite dark:text-dim">Opens your email app with the entry filled in. Nothing is stored here.</p>
+          <button type="submit" class="shrink-0 px-5 py-2.5 bg-slate text-parchment dark:bg-moonstone dark:text-night text-[12px] uppercase tracking-[0.14em] hover:bg-trail-orange dark:hover:bg-trail-orange-dark transition-colors cursor-pointer">
+            Sign &amp; send
+          </button>
+        </div>
+      </form>
+    </div>
 
-    <!-- Cal.com booking card -->
-    <a
-      href="https://cal.com/max-bonn-9enstb"
-      target="_blank"
-      rel="noopener"
-      class="group p-6 bg-warm-white dark:bg-campfire rounded-2xl border border-stone dark:border-campfire-border hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
-    >
-      <div class="w-12 h-12 rounded-full bg-forest-green/10 dark:bg-forest-green-dark/10 flex items-center justify-center mb-4">
-        <svg class="w-6 h-6 text-forest-green dark:text-forest-green-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
-        </svg>
-      </div>
-      <h3 class="font-heading text-lg text-slate dark:text-moonstone group-hover:text-forest-green dark:group-hover:text-forest-green-dark transition-colors mb-1">Book a Call</h3>
-      <p class="text-sm text-graphite dark:text-dim">15 or 30 min, pick a time on Cal.com</p>
-    </a>
-
-    <!-- Buy Me a Coffee card -->
-    <a
-      href="https://buymeacoffee.com/maximebonnesoeur"
-      target="_blank"
-      rel="noopener"
-      class="group p-6 bg-warm-white dark:bg-campfire rounded-2xl border border-stone dark:border-campfire-border hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
-    >
-      <div class="w-12 h-12 rounded-full bg-[#FFDD00]/20 flex items-center justify-center mb-4">
-        <span class="text-2xl">☕</span>
-      </div>
-      <h3 class="font-heading text-lg text-slate dark:text-moonstone group-hover:text-[#FFDD00] transition-colors mb-1">Buy Me a Coffee</h3>
-      <p class="text-sm text-graphite dark:text-dim">Fuel the caffeine addiction</p>
-    </a>
+    <aside class="space-y-5 text-[15px] leading-relaxed text-graphite dark:text-dim">
+      <p>Every Swiss summit has a book in a little tin box. You sign it, write a line about the climb, and leave it for the next person.</p>
+      <p>This one is the same, minus the wind.</p>
+      <p class="font-mono text-[12px]">Or find me on the trails around the Uetliberg.</p>
+      <!-- Hidden summit marker #2 -->
+      <span class="summit-marker text-[7px] text-stone/70 dark:text-campfire-border/70 inline-block cursor-pointer" data-summit="2" title="&#9650;">&#9650;</span>
+    </aside>
   </div>
-
-  <p class="text-xs text-graphite/50 dark:text-dim/50 mt-8 text-center italic">
-    Or find me on the trails around Uetliberg.
-  </p>
-
-  <!-- Hidden summit marker #2 -->
-  <span class="summit-marker text-[6px] text-stone/30 dark:text-campfire-border/30 mt-2 inline-block cursor-pointer" data-summit="2" title="&#9650;">&#9650;</span>
 </section>
+
+<style>
+  .gb-input { width: 100%; background: transparent; border: 0; outline: none; color: var(--color-slate); }
+  :global(html.dark) .gb-input { color: var(--color-moonstone); }
+  .gb-input::placeholder { color: var(--color-pencil); }
+  .gb-input:focus-visible { box-shadow: 0 2px 0 0 var(--color-trail-bright); }
+  /* ruled lines under the message, like the book */
+  textarea.gb-input { background-image: linear-gradient(transparent calc(2rem - 1px), var(--color-stone) calc(2rem - 1px)); background-size: 100% 2rem; }
+  :global(html.dark) textarea.gb-input { background-image: linear-gradient(transparent calc(2rem - 1px), var(--color-campfire-border) calc(2rem - 1px)); }
+</style>
+
+<script>
+  const d = document.getElementById('gb-date');
+  if (d) d.textContent = new Date().toLocaleDateString('de-CH');
+  document.getElementById('gb-form')?.addEventListener('submit', e => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget as HTMLFormElement);
+    const name = String(f.get('name') || '').trim();
+    const message = String(f.get('message') || '').trim();
+    const subject = encodeURIComponent(`Summit book: ${name}`);
+    const body = encodeURIComponent(`${message}\n\n${name}`);
+    location.href = `mailto:maxime.bonn@gmail.com?subject=${subject}&body=${body}`;
+  });
+</script>

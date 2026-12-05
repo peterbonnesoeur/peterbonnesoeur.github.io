@@ -1,0 +1,195 @@
+// Shaders for the Map Room relief. The terrain is drawn the way a Swiss
+// relief map is made: contours, then hachures and relief shading, then the
+// lake, then the sheet is lifted into a plaster model and the trail is inked.
+
+export const vert = /* glsl */ `#version 300 es
+precision highp float;
+
+layout(location = 0) in vec2 aUv;     // 0..1 across the sheet
+layout(location = 1) in float aSide;  // 0 = surface, 1 = top of wall, 2 = wall base
+
+uniform sampler2D uHeight;            // R16F, normalised 0..1
+uniform mat4 uViewProj;
+uniform float uLift;                  // 0 flat sheet, 1 full relief
+uniform float uRelief;                // world units for full height range
+
+out vec2 vUv;
+out float vSide;
+out float vY;
+
+void main() {
+  vUv = aUv;
+  vSide = aSide;
+  float h = texture(uHeight, aUv).r;
+  float y = h * uRelief * uLift;
+  float base = -0.018 - 0.03 * uLift;
+  if (aSide > 1.5) y = base;
+  vY = y;
+  vec3 p = vec3(aUv.x * 2.0 - 1.0, y, aUv.y * 2.0 - 1.0);
+  gl_Position = uViewProj * vec4(p, 1.0);
+}
+`;
+
+export const frag = /* glsl */ `#version 300 es
+precision highp float;
+
+in vec2 vUv;
+in float vSide;
+in float vY;
+
+uniform sampler2D uHeight;   // normalised height
+uniform sampler2D uLake;     // R8: signed shore distance, 128 + 8 * texels
+uniform sampler2D uRuns;     // R8: how often each path was run (Strava)
+uniform float uRunsShow;
+uniform vec2 uTexel;         // 1 / resolution
+uniform float uMinH;         // metres
+uniform float uRangeH;       // metres
+uniform float uMetresPerTexel;
+
+uniform float uContours;     // stage reveals, 0..1
+uniform float uShade;
+uniform float uHachure;
+uniform float uLakeFill;
+uniform float uTrailDraw;
+uniform float uDark;         // 0 paper, 1 night
+uniform float uHeadlamp;     // Konami trail mode
+uniform vec2 uPointer;       // screen 0..1
+uniform vec2 uResolution;
+uniform float uSunAz;        // radians
+
+uniform vec3 uTrail[24];     // u, v, cumulative metres
+uniform int uTrailN;
+uniform float uTrailLen;
+
+out vec4 outColor;
+
+float H(vec2 uv) { return texture(uHeight, uv).r * uRangeH + uMinH; }
+
+// Anti-aliased iso-line every 'step' metres, width in px
+float isoLine(float h, float step, float width) {
+  float f = h / step;
+  float d = abs(fract(f - 0.5) - 0.5) / max(fwidth(f), 1e-4);
+  return 1.0 - smoothstep(width * 0.5, width * 0.5 + 1.0, d);
+}
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
+void main() {
+  // Palette: paper sheet, or the same sheet by headlamp
+  vec3 paper   = mix(vec3(0.953, 0.933, 0.894), vec3(0.090, 0.085, 0.072), uDark);
+  vec3 ink     = mix(vec3(0.122, 0.114, 0.102), vec3(0.910, 0.890, 0.850), uDark);
+  vec3 contour = mix(vec3(0.62, 0.42, 0.29),    vec3(0.80, 0.58, 0.42),    uDark);
+  vec3 lakeCol = mix(vec3(0.725, 0.812, 0.847), vec3(0.16, 0.24, 0.29),    uDark);
+  vec3 lakeInk = mix(vec3(0.247, 0.435, 0.525), vec3(0.50, 0.69, 0.78),    uDark);
+  vec3 trail   = mix(vec3(0.784, 0.204, 0.169), vec3(0.93, 0.40, 0.31),    uDark);
+
+  // Walls of the plaster model
+  if (vSide > 0.5) {
+    float strata = isoLine(vY * 400.0, 4.0, 0.8);
+    vec3 plaster = mix(vec3(0.89, 0.86, 0.80), vec3(0.16, 0.15, 0.13), uDark);
+    vec3 c = mix(plaster, contour, strata * 0.35);
+    outColor = vec4(c * (0.86 + 0.06 * uDark), 1.0);
+    return;
+  }
+
+  float h = H(vUv);
+  float hN = (h - uMinH) / uRangeH;
+  float hx = H(vUv + vec2(uTexel.x, 0.0)) - H(vUv - vec2(uTexel.x, 0.0));
+  float hy = H(vUv + vec2(0.0, uTexel.y)) - H(vUv - vec2(0.0, uTexel.y));
+  vec2 grad = vec2(hx, hy) / (2.0 * uMetresPerTexel);    // rise per metre
+  float slope = length(grad);
+
+  // Relief shading, light from the north-west, exaggerated x2
+  vec3 n = normalize(vec3(-grad.x * 2.0, 1.0, -grad.y * 2.0));
+  vec3 L = normalize(vec3(cos(uSunAz) * 0.75, 0.62, sin(uSunAz) * 0.75));
+  float lit = clamp(dot(n, L), 0.0, 1.0);
+  float flatLit = dot(vec3(0.0, 1.0, 0.0), L);
+  float shade = lit - flatLit;                             // <0 in shadow
+  vec3 sunny  = mix(vec3(0.985, 0.955, 0.885), vec3(0.20, 0.19, 0.16), uDark);
+  vec3 shadow = mix(vec3(0.53, 0.58, 0.62),    vec3(0.03, 0.03, 0.035), uDark);
+  vec3 col = paper;
+  // aerial perspective: valleys a touch greyer, heights warmer
+  vec3 relief = mix(paper * mix(0.97, 1.0, hN), shadow, clamp(-shade * 1.6, 0.0, 1.0));
+  relief = mix(relief, sunny, clamp(shade * 1.4, 0.0, 1.0));
+  col = mix(col, relief, uShade);
+
+  // Hachures: short strokes down the fall line, heavier where steeper
+  // Spacing is set in screen pixels so the strokes stay crisp at any zoom.
+  vec2 px = vUv / max(fwidth(vUv), vec2(1e-6));
+  vec2 g = slope > 1e-5 ? grad / slope : vec2(0.0, 1.0);
+  vec2 t = vec2(-g.y, g.x);
+  float across = dot(px, t) / 4.0;                 // a stroke every 4 px
+  float along = dot(px, g) / 9.0;                  // broken every 9 px
+  float steep = smoothstep(0.10, 0.45, slope);
+  float halfW = mix(0.10, 0.28, steep);            // heavier on steeper ground
+  float aaS = fwidth(across) + 1e-4;
+  float strokeA = 1.0 - smoothstep(halfW - aaS, halfW + aaS, abs(fract(across) - 0.5));
+  float dash = smoothstep(0.15, 0.25, fract(along + hash(vec2(floor(across), 3.1)) * 0.7));
+  float hach = strokeA * dash * smoothstep(0.08, 0.2, slope);
+  col = mix(col, mix(ink, contour, 0.45), hach * 0.5 * uHachure);
+
+  // Contours, drawn from the lake up the mountain
+  float reveal = smoothstep(uContours * 1.15 - 0.12, uContours * 1.15, hN);
+  float c20 = isoLine(h, 20.0, 0.7);
+  float c100 = isoLine(h, 100.0, 1.4);
+  float cont = max(c20 * 0.55, c100 * 0.9) * (1.0 - reveal);
+
+  // Lake: signed distance to the shore, in texels (+ inside)
+  float sd = (texture(uLake, vUv).r * 255.0 - 128.0) / 8.0;
+  float aa = max(fwidth(sd), 1e-3);
+  float inLake = smoothstep(-0.5 * aa, 0.5 * aa, sd);
+  float wLines = 0.0;
+  for (int i = 1; i <= 4; i++) {
+    float k = float(i) * 2.4;
+    wLines += (1.0 - smoothstep(0.0, 1.2 * aa, abs(sd - k) - 0.15)) * (1.0 - float(i) * 0.2);
+  }
+  float lakeMix = inLake * uLakeFill;
+  col = mix(col, lakeCol, lakeMix);
+  col = mix(col, lakeInk, clamp(wLines, 0.0, 1.0) * lakeMix * 0.5);
+  float shore = 1.0 - smoothstep(0.6 * aa, 1.6 * aa, abs(sd));
+  cont *= 1.0 - inLake;
+  col = mix(col, contour, cont);
+  col = mix(col, lakeInk, shore * uContours);
+
+  // Worn paths: every run on this sheet, darker where run more often
+  float worn = texture(uRuns, vUv).r;
+  col = mix(col, trail, smoothstep(0.01, 0.35, worn) * 0.8 * uRunsShow);
+
+  // Trail: red dashes with a paper halo, inked progressively
+  vec2 uvPx = vUv / max(fwidth(vUv), vec2(1e-6));            // uv in screen px
+  float best = 1e9;
+  float along_m = 0.0;
+  float drawn = uTrailDraw * uTrailLen;
+  for (int i = 0; i < 23; i++) {
+    if (i + 1 >= uTrailN) break;
+    vec3 a = uTrail[i];
+    vec3 b = uTrail[i + 1];
+    if (a.z > drawn) break;
+    vec2 pa = (vUv - a.xy) / fwidth(vUv);
+    vec2 ba = (b.xy - a.xy) / fwidth(vUv);
+    float tt = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
+    float segM = a.z + tt * (b.z - a.z);
+    if (segM > drawn) tt = (drawn - a.z) / max(b.z - a.z, 1e-3);
+    float d = length(pa - ba * tt);
+    if (d < best) { best = d; along_m = a.z + tt * (b.z - a.z); }
+  }
+  float halo = 1.0 - smoothstep(3.2, 4.4, best);
+  float line = 1.0 - smoothstep(1.4, 2.4, best);
+  float dashT = step(0.32, fract(along_m / 140.0));
+  col = mix(col, paper, halo * 0.7);
+  col = mix(col, trail, line * dashT);
+
+  // Paper grain
+  col += (hash(gl_FragCoord.xy) - 0.5) * 0.018;
+
+  // Headlamp (Konami trail mode): the night sheet, lit by a cone at the pointer
+  if (uHeadlamp > 0.0) {
+    vec2 sp = gl_FragCoord.xy / uResolution;
+    vec2 d = (sp - vec2(uPointer.x, 1.0 - uPointer.y)) * vec2(uResolution.x / uResolution.y, 1.0);
+    float lamp = 1.0 - smoothstep(0.08, 0.32, length(d));
+    col = mix(col * 0.18, col * 1.05 + vec3(0.06, 0.05, 0.02), lamp * uHeadlamp + (1.0 - uHeadlamp));
+  }
+
+  outColor = vec4(col, 1.0);
+}
+`;

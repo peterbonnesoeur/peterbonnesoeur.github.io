@@ -1,7 +1,7 @@
 ---
 title: "Monocular 3D Vehicle Detection"
 description: "Master thesis: 3D vehicle detection & distance estimation with self-attention from a single camera."
-image: "/assets/img/projects/000025_combined_kps.png"
+image: "../../assets/projects/000025_combined_kps.png"
 github: "https://github.com/peterbonnesoeur/monstereo"
 tags: ["Deep Learning", "Computer Vision", "EPFL", "Thesis"]
 category: "project"

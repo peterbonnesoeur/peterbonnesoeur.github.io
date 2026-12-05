@@ -1,19 +1,35 @@
 {
   "experience": [
     {
+      "title": "Forward Deployed Engineer, Generative AI",
+      "company": "Google Cloud",
+      "url": "https://cloud.google.com/",
+      "location": "Zürich, Switzerland",
+      "period": "Nov 2026 – Present",
+      "sortYear": 2026,
+      "elevation": 1000,
+      "type": "work",
+      "bullets": [
+        "Part of the **AI Forward Deployed Engineering** team for EMEA, taking **agentic AI** and **Gemini Enterprise** from pilot to production with customers",
+        "Focus on **regulated industries in DACH**: data residency, sovereignty and **secure-by-design agent architectures** on Google Cloud",
+        "Hands-on with customer teams through **discovery, scoping and pilots**"
+      ]
+    },
+    {
       "title": "Lead AI Engineer, Founding Team",
       "company": "Synthex",
       "url": "https://synthexhq.com/",
       "location": "Zürich, Switzerland",
-      "period": "Jan 2025 – Present",
+      "period": "Jan 2025 – Sep 2026",
       "sortYear": 2025,
       "elevation": 900,
       "type": "work",
       "bullets": [
-        "Built and automated backoffice operations for fintech industry, **streamlining processes and reducing manual work**",
-        "Developed custom data extraction tools to aggregate complex financial data for **regulatory compliance reporting**",
-        "Engineered text and graph extraction systems to **automate document data retrieval**",
-        "Architected and deployed secure infrastructure stack for platform hosting and **LLM deployment**, ensuring regulatory compliance via IAC"
+        "Built the **agentic workflow engine** from scratch for compliance-heavy financial clients, now running **thousands of executions per month**",
+        "Built agentic tools for **Excel, voice, meetings and nested-document extraction**, plus web search, to automate back-office operations and regulatory reporting",
+        "Created the first backend **CI/CD, deployment pipeline and network-isolated cloud infrastructure** (IaC) for platform hosting and **LLM deployment**",
+        "Led the engineering effort for **ISO and SOC 2 certification**",
+        "Mentored new AI engineers and **designed the Senior AI Engineer hiring process**"
       ]
     },
     {

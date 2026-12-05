@@ -1,35 +1,51 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
 
 /* Class-based dark mode for theme toggle (Tailwind v4) */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+  Map Room design system.
+  Light = a paper survey sheet. Dark = the same sheet read by headlamp.
+  Token names are kept from v1 (parchment, campfire, trail-orange…) so every
+  page keeps working; the values are retuned for contrast (WCAG AA on text).
+*/
 @theme {
   /* Typography */
-  --font-heading: 'DM Serif Display', serif;
-  --font-body: 'Inter', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-heading: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+  --font-body: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
-  /* Light mode colors */
-  --color-parchment: #FAF6F1;
-  --color-warm-white: #FEFDFB;
-  --color-stone: #E8E0D6;
-  --color-slate: #3D3D3D;
-  --color-graphite: #6B6B6B;
-  --color-trail-orange: #E8764B;
-  --color-trail-orange-hover: #D0653D;
+  /* Paper (light) */
+  --color-parchment: #F3EEE4;      /* sheet */
+  --color-warm-white: #FAF7F0;     /* card, inset paper */
+  --color-stone: #DCD3C3;          /* rules, hairlines */
+  --color-slate: #1F1D1A;          /* ink */
+  --color-graphite: #5C574F;       /* ink, secondary (6.2:1) */
+  --color-pencil: #8A8478;         /* captions, decorative only */
+
+  /* Map accents */
+  --color-trail-orange: #AE4826;       /* text-safe trail (4.7:1) */
+  --color-trail-orange-hover: #94391B;
+  --color-trail-bright: #E8764B;       /* fills, the route line */
   --color-forest-green: #2D6B4F;
-  --color-topo-blue: #5B8FA8;
-  --color-ridge-red: #C24D3E;
+  --color-topo-blue: #3F6F86;          /* lake ink */
+  --color-lake: #B9CFD8;               /* lake wash */
+  --color-ridge-red: #C8342B;          /* trail blaze red */
+  --color-signal: #F2C230;             /* signpost yellow */
 
-  /* Dark mode colors */
-  --color-night: #1A1A1A;
-  --color-campfire: #2A2420;
-  --color-campfire-border: #3D3D3D;
-  --color-moonstone: #E8E0D6;
-  --color-dim: #9A9A9A;
-  --color-trail-orange-dark: #F0845A;
-  --color-forest-green-dark: #3D8B6F;
-  --color-topo-blue-dark: #6BA0B8;
+  /* Night (dark) */
+  --color-night: #14130F;
+  --color-campfire: #1D1B17;
+  --color-campfire-border: #36322B;
+  --color-moonstone: #ECE6DA;
+  --color-dim: #A39C8F;
+  --color-trail-orange-dark: #EE8A5C;
+  --color-forest-green-dark: #5FA584;
+  --color-topo-blue-dark: #7FB0C6;
+
+  /* Motion: one curve, used everywhere */
+  --ease-trail: cubic-bezier(.2, .7, .2, 1);
 }
 
 @layer base {
@@ -38,6 +54,7 @@
     font-family: var(--font-body);
     color: var(--color-slate);
     background-color: var(--color-parchment);
+    font-feature-settings: "ss01", "cv11";
   }
 
   html.dark {
@@ -47,6 +64,8 @@
 
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
+    font-weight: 400;
+    letter-spacing: -0.01em;
   }
 
   code, pre, kbd {
@@ -54,58 +73,76 @@
   }
 
   ::selection {
-    background-color: var(--color-trail-orange);
+    background-color: var(--color-trail-bright);
     color: white;
   }
 
-  html.dark ::selection {
-    background-color: var(--color-trail-orange-dark);
+  :focus-visible {
+    outline: 2px solid var(--color-trail-orange);
+    outline-offset: 3px;
+  }
+  html.dark :focus-visible {
+    outline-color: var(--color-trail-orange-dark);
   }
 }
 
 @layer utilities {
-  .text-balance {
-    text-wrap: balance;
+  .text-balance { text-wrap: balance; }
+
+  /* Uppercase, tracked map lettering */
+  .eyebrow {
+    font-family: var(--font-body);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--color-graphite);
+  }
+  html.dark .eyebrow { color: var(--color-dim); }
+
+  /* Faint paper grain over large surfaces */
+  .paper-grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.3 0 0 0 0 0.25 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 }
 
-/* Scroll reveal animation */
-.reveal {
+/*
+  Scroll reveal. Content is visible by default; only when JS has run
+  (html.js) and motion is allowed do sections start hidden.
+*/
+html.js .reveal {
   opacity: 0;
-  transform: translateY(20px);
-  transition: opacity 0.6s ease, transform 0.6s ease;
+  transform: translateY(16px);
+  transition: opacity .8s var(--ease-trail), transform .8s var(--ease-trail);
 }
-.reveal.visible {
+html.js .reveal.visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: none;
 }
 
-/* Summit marker global styles */
+/* Summit marker global styles (treasure hunt, 5 markers) */
 .summit-marker {
   cursor: pointer;
-  transition: color 0.3s;
+  transition: color .3s;
 }
-.summit-marker:hover {
-  color: var(--color-trail-orange) !important;
-}
+.summit-marker:hover,
 .summit-marker.found {
   color: var(--color-trail-orange) !important;
 }
 
-/* Scrollbar styling */
-::-webkit-scrollbar {
-  width: 8px;
-}
-::-webkit-scrollbar-track {
-  background: var(--color-stone);
-}
-html.dark ::-webkit-scrollbar-track {
-  background: var(--color-campfire-border);
-}
-::-webkit-scrollbar-thumb {
-  background: var(--color-graphite);
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--color-trail-orange);
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: var(--color-parchment); }
+html.dark ::-webkit-scrollbar-track { background: var(--color-night); }
+::-webkit-scrollbar-thumb { background: var(--color-stone); border-radius: 4px; }
+html.dark ::-webkit-scrollbar-thumb { background: var(--color-campfire-border); }
+::-webkit-scrollbar-thumb:hover { background: var(--color-trail-bright); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+  html.js .reveal { opacity: 1; transform: none; }
 }
