@@ -20,6 +20,8 @@ interface TimelineEntry {
   type: 'education' | 'work';
   bullets?: string[];
   description?: string;
+  crux?: string;
+  show?: number;
 }
 
 const experience = resumeData.experience as TimelineEntry[];
@@ -30,35 +32,11 @@ const entries: TimelineEntry[] = [
   ...experience.map(e => ({ ...e, type: 'work' as const })),
 ].sort((a, b) => a.sortYear - b.sortYear || a.elevation - b.elevation);
 
-const W = 1000, Hh = 300;
-const pad = { top: 46, bottom: 58, left: 48, right: 48 };
-const plotW = W - pad.left - pad.right;
-const plotH = Hh - pad.top - pad.bottom;
-const minE = Math.min(...entries.map(e => e.elevation)) - 120;
-const maxE = Math.max(...entries.map(e => e.elevation)) + 40;
-const sx = (i: number) => pad.left + (i / (entries.length - 1)) * plotW;
-const sy = (e: number) => pad.top + plotH - ((e - minE) / (maxE - minE)) * plotH;
-const pts = entries.map((e, i) => ({ ...e, x: sx(i), y: sy(e.elevation) }));
-
-// Route line with gentle curves; a little noise between waypoints so it reads as terrain
-function routePath(): string {
-  let d = `M ${pts[0].x} ${pts[0].y}`;
-  for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1], b = pts[i];
-    const steps = 6;
-    for (let s = 1; s <= steps; s++) {
-      const t = s / steps;
-      const x = a.x + (b.x - a.x) * t;
-      const ease = t * t * (3 - 2 * t);
-      const wobble = s < steps ? Math.sin((i * 7 + s) * 1.7) * 6 : 0;
-      d += ` L ${x.toFixed(1)} ${(a.y + (b.y - a.y) * ease + wobble).toFixed(1)}`;
-    }
-  }
-  return d;
-}
-const line = routePath();
-const area = `${line} L ${pts[pts.length - 1].x} ${Hh - pad.bottom} L ${pts[0].x} ${Hh - pad.bottom} Z`;
+const pts = entries.map((e, i) => ({ ...e, i }));
 const totalGain = entries.reduce((g, e, i) => (i ? g + Math.max(0, e.elevation - entries[i - 1].elevation) : g), 0);
+const wps = entries.map(e => ({ e: e.elevation, edu: e.type === 'education', year: e.sortYear }));
+const short = (e: TimelineEntry) => (e.company || e.institution || '').replace(/ \(.*\)$/, '');
+const pad2 = (k: number) => String(k).padStart(2, '0');
 
 function renderBold(text: string): string {
   return text.replace(/\*\*(.+?)\*\*/g, '<strong class="text-slate dark:text-moonstone font-semibold">$1</strong>');
@@ -67,69 +45,72 @@ function renderBold(text: string): string {
 const roadbook = [...pts].reverse(); // newest first
 ---
 
-<section id="work" aria-labelledby="work-title" class="max-w-6xl mx-auto px-6 py-24">
-  <TopoDivider />
-  <SectionSign
-    waypoint="02"
-    place="The Ascent"
-    time="3 min"
-    title="The route so far"
-    lede={`A career as a climb: ${entries.length} waypoints, +${totalGain} m of "career altitude". Click a waypoint to jump to it.`}
-    id="work-title"
-  />
+<section id="work" aria-labelledby="work-title" data-no-reveal>
+  <div class="max-w-6xl mx-auto px-6 pt-24">
+    <TopoDivider />
+    <SectionSign
+      waypoint="02"
+      place="The Ascent"
+      time="3 min"
+      title="The route so far"
+      lede={`A career as a climb: ${entries.length} waypoints, +${totalGain} m of "career altitude". Scroll to climb it, pitch by pitch.`}
+      id="work-title"
+    />
+  </div>
 
-  <figure class="mb-16">
-    <div class="overflow-x-auto border-y border-slate/70 dark:border-moonstone/40 py-2">
-      <svg viewBox={`0 0 ${W} ${Hh}`} class="w-full min-w-[720px] h-auto" role="img" aria-label="Career route profile, from EPFL to Google Cloud">
-        <defs>
-          <pattern id="hachure" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
-            <line x1="0" y1="0" x2="0" y2="5" stroke="currentColor" stroke-width="1" class="text-trail-orange/35 dark:text-trail-orange-dark/30" />
-          </pattern>
-        </defs>
+  <div class="max-w-6xl mx-auto px-6 -mt-6 mb-6">
+    <a href="#roadbook" class="eyebrow text-trail-orange dark:text-trail-orange-dark underline underline-offset-4">Skip the climb: roles in brief ↓</a>
+  </div>
 
-        {/* altitude grid */}
-        {[600, 800, 1000].filter(e => e > minE && e < maxE).map(e => (
-          <g>
-            <line x1={pad.left} x2={W - pad.right} y1={sy(e)} y2={sy(e)} stroke="currentColor" stroke-dasharray="2 5" class="text-stone dark:text-campfire-border" />
-            <text x={pad.left - 8} y={sy(e) + 3} text-anchor="end" class="fill-graphite dark:fill-dim font-mono text-[10px]">{e}</text>
-          </g>
+  <!-- The climb: a scroll-driven panorama (decorative; the roadbook below has everything) -->
+  <div class="ascent" data-ascent data-wps={JSON.stringify(wps)} style={`--n:${entries.length}`} aria-hidden="true">
+    <div data-stage class="ascent-stage">
+      <canvas class="absolute inset-0"></canvas>
+
+      <div class="ascent-flags absolute inset-0 pointer-events-none">
+        {pts.map(p => (
+          <span data-flag class="ascent-flag">
+            <b>{short(p)}</b>
+            <span>{p.sortYear} · {p.elevation} m</span>
+          </span>
         ))}
+      </div>
 
-        <path d={area} fill="url(#hachure)" />
-        <path d={line} fill="none" stroke-width="2.5" stroke-linejoin="round" class="stroke-ridge-red" />
-        <line x1={pad.left} x2={W - pad.right} y1={Hh - pad.bottom} y2={Hh - pad.bottom} stroke="currentColor" class="text-slate/70 dark:text-moonstone/40" />
+      <div class="ascent-hud">
+        <div class="eyebrow text-graphite dark:text-dim">Altimeter</div>
+        <div data-alt class="ascent-alt">{entries[0].elevation} m</div>
+        <div class="font-mono text-[12px] text-graphite dark:text-dim">year <span data-year>{entries[0].sortYear}</span></div>
+        <ol class="ascent-ticks">
+          {pts.map(() => <li data-tick></li>)}
+        </ol>
+      </div>
 
-        {pts.map((p, i) => {
-          const edu = p.type === 'education';
-          return (
-            <a href={`#wp-${i}`} class="group" aria-label={`${p.company || p.institution}, ${p.period}`}>
-              <line x1={p.x} x2={p.x} y1={p.y} y2={Hh - pad.bottom} stroke="currentColor" stroke-dasharray="1 3" class="text-graphite/50 dark:text-dim/50" />
-              <rect x={p.x - 6} y={p.y - 6} width="12" height="12" transform={`rotate(45 ${p.x} ${p.y})`}
-                class:list={['stroke-parchment dark:stroke-night transition-transform', edu ? 'fill-forest-green dark:fill-forest-green-dark' : 'fill-slate dark:fill-moonstone']}
-                stroke-width="2.5" />
-              <circle cx={p.x} cy={p.y} r="16" fill="transparent" />
-              <text x={p.x} y={p.y - 16} text-anchor="middle" class="font-mono text-[10px] fill-graphite dark:fill-dim">{p.elevation} m</text>
-              <text x={p.x} y={Hh - pad.bottom + 18} text-anchor="middle" class="font-mono text-[10px] fill-graphite dark:fill-dim">{p.sortYear}</text>
-              <text x={p.x} y={Hh - pad.bottom + 34} text-anchor="middle"
-                class:list={['text-[11px] group-hover:underline', edu ? 'fill-forest-green dark:fill-forest-green-dark' : 'fill-slate dark:fill-moonstone']}>
-                {(p.company || p.institution || '').replace(/ \(.*\)$/, '')}
-              </text>
-            </a>
-          );
-        })}
-      </svg>
+      <div class="ascent-deck">
+        {pts.map(p => (
+          <article data-card data-state="future" class:list={['crux-card', p.type === 'education' && 'crux-card--edu']}>
+            <div class="crux-meta">Pitch {pad2(p.i + 1)} / {pad2(entries.length)} · {p.period} · {p.elevation} m</div>
+            <div class="eyebrow crux-label">The crux</div>
+            <p class="crux-text">{p.crux}</p>
+            <div class="crux-role"><span class="crux-dot"></span>{p.title} · {short(p)}</div>
+          </article>
+        ))}
+      </div>
+
+      <p class="ascent-hint eyebrow">Scroll to climb ↓</p>
     </div>
-    <figcaption class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-[12px] text-graphite dark:text-dim">
-      <span class="inline-flex items-center gap-2"><span class="w-2.5 h-2.5 rotate-45 bg-forest-green dark:bg-forest-green-dark"></span>Education</span>
-      <span class="inline-flex items-center gap-2"><span class="w-2.5 h-2.5 rotate-45 bg-slate dark:bg-moonstone"></span>Work</span>
-      <span class="font-mono">Altitude is arbitrary. The climb is not.</span>
-    </figcaption>
-  </figure>
+  </div>
+
+  <div id="roadbook" class="max-w-6xl mx-auto px-6 pt-20 pb-24 scroll-mt-24">
+  <p class="mb-10 flex flex-wrap gap-x-6 gap-y-1 text-[12px] text-graphite dark:text-dim">
+    <span class="inline-flex items-center gap-2"><span class="w-2.5 h-2.5 rotate-45 bg-forest-green dark:bg-forest-green-dark"></span>Education</span>
+    <span class="inline-flex items-center gap-2"><span class="w-2.5 h-2.5 rotate-45 bg-slate dark:bg-moonstone"></span>Work</span>
+    <span class="font-mono">Altitude is arbitrary. The climb is not.</span>
+  </p>
 
   <!-- Roadbook -->
   <ol class="relative border-l-2 border-dashed border-stone dark:border-campfire-border ml-3 space-y-10">
     {roadbook.map(p => {
-      const i = pts.indexOf(p);
+      const i = p.i;
       const edu = p.type === 'education';
       const now = /present/i.test(p.period);
       return (
@@ -148,10 +129,11 @@ const roadbook = [...pts].reverse(); // newest first
                 </a>
                 {p.location && <span> · {p.location}</span>}
               </p>
+              {p.crux && <p class="mt-3 font-heading italic text-xl text-slate dark:text-moonstone"><span class="eyebrow not-italic font-sans text-ridge-red mr-2">Crux</span>{p.crux}</p>}
               {p.description && <p class="mt-3 text-[15px] leading-relaxed text-graphite dark:text-dim max-w-3xl" set:html={renderBold(p.description)} />}
               {p.bullets && p.bullets.length > 0 && (
                 <ul class="mt-3 space-y-1.5 max-w-3xl">
-                  {p.bullets.map(b => (
+                  {p.bullets.slice(0, p.show ?? 2).map(b => (
                     <li class="text-[15px] leading-relaxed text-graphite dark:text-dim flex gap-3">
                       <span class="text-ridge-red mt-[3px] text-[9px] shrink-0" aria-hidden="true">▲</span>
                       <span set:html={renderBold(b)} />
@@ -159,15 +141,113 @@ const roadbook = [...pts].reverse(); // newest first
                   ))}
                 </ul>
               )}
+              {p.bullets && p.bullets.length > (p.show ?? 2) && (
+                <details class="more mt-2 max-w-3xl">
+                  <summary class="eyebrow cursor-pointer text-trail-orange dark:text-trail-orange-dark">{p.bullets.length - (p.show ?? 2)} more</summary>
+                  <ul class="mt-2 space-y-1.5">
+                    {p.bullets.slice(p.show ?? 2).map(b => (
+                      <li class="text-[15px] leading-relaxed text-graphite dark:text-dim flex gap-3">
+                        <span class="text-ridge-red mt-[3px] text-[9px] shrink-0" aria-hidden="true">▲</span>
+                        <span set:html={renderBold(b)} />
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </div>
           </div>
         </li>
       );
     })}
   </ol>
+  </div>
 </section>
 
+<script>
+  import { initAscent } from '../scripts/ascent';
+  const el = document.querySelector<HTMLElement>('[data-ascent]');
+  if (el) initAscent(el);
+</script>
+
 <style>
+  /* Without JS the panorama has nothing to show: the roadbook carries it */
+  .ascent { display: none; }
+  :global(html.js) .ascent { display: block; height: calc(var(--n) * 55svh + 100svh); }
+  .ascent-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.js) .ascent { height: 100svh; }
+    .ascent-deck, .ascent-hint { display: none; }
+  }
+
+  .ascent-flag {
+    position: absolute; left: 0; top: 0; display: flex; flex-direction: column; gap: 1px;
+    font-size: 12px; line-height: 1.2; white-space: nowrap; opacity: .45;
+    transition: opacity .5s var(--ease-trail);
+    color: var(--color-slate);
+  }
+  .ascent-flag b { font-family: var(--font-heading); font-weight: 400; font-size: 17px; }
+  .ascent-flag span { font-family: var(--font-mono); font-size: 10px; color: var(--color-graphite); }
+  .ascent-flag[data-reached] { opacity: 1; }
+  :global(html.dark) .ascent-flag { color: var(--color-moonstone); }
+  :global(html.dark) .ascent-flag span { color: var(--color-dim); }
+
+  .ascent-hud { position: absolute; right: max(24px, calc((100vw - 72rem) / 2 + 24px)); top: 96px; text-align: right; }
+  .ascent-alt { font-family: var(--font-mono); font-size: clamp(28px, 4vw, 44px); line-height: 1.1; color: var(--color-slate); font-variant-numeric: tabular-nums; }
+  :global(html.dark) .ascent-alt { color: var(--color-moonstone); }
+  .ascent-ticks { display: flex; gap: 4px; justify-content: flex-end; margin-top: 10px; }
+  .ascent-ticks li { width: 18px; height: 3px; background: var(--color-stone); transition: background .4s var(--ease-trail); }
+  :global(html.dark) .ascent-ticks li { background: var(--color-campfire-border); }
+  .ascent-ticks li[data-on] { background: var(--color-ridge-red); }
+
+  /* The crux cards: each flips up out of the page when you reach its waypoint */
+  .ascent-deck {
+    position: absolute; left: max(24px, calc((100vw - 72rem) / 2 + 24px)); top: 30%;
+    width: min(400px, calc(100vw - 48px)); perspective: 1000px;
+  }
+  .crux-card {
+    position: absolute; left: 0; top: 0; width: 100%;
+    padding: 22px 24px 20px; transform-origin: 50% 100%;
+    background: color-mix(in srgb, var(--color-warm-white) 94%, transparent);
+    border: 1px solid var(--color-stone); border-top: 3px solid var(--color-ridge-red);
+    box-shadow: 0 24px 48px -24px rgb(43 38 32 / .45);
+    backdrop-filter: blur(4px);
+    transition: transform .9s var(--ease-trail), opacity .7s var(--ease-trail);
+  }
+  .crux-card--edu { border-top-color: var(--color-forest-green); }
+  :global(html.dark) .crux-card { background: color-mix(in srgb, var(--color-campfire) 94%, transparent); border-color: var(--color-campfire-border); box-shadow: 0 24px 48px -20px rgb(0 0 0 / .8); }
+  .crux-card[data-state="future"] { opacity: 0; transform: translateY(90px) rotateX(-80deg); }
+  .crux-card[data-state="active"] { opacity: 1; transform: none; }
+  .crux-card[data-state="prev"] { opacity: .45; transform: translateY(-22px) translateZ(-70px) rotateX(9deg); filter: saturate(.6); }
+  .crux-card[data-state="past"] { opacity: 0; transform: translateY(-60px) translateZ(-220px) rotateX(24deg); }
+  .crux-meta { font-family: var(--font-mono); font-size: 11px; color: var(--color-graphite); }
+  .crux-label { margin-top: 14px; color: var(--color-ridge-red); }
+  .crux-card--edu .crux-label { color: var(--color-forest-green); }
+  .crux-text { margin-top: 4px; font-family: var(--font-heading); font-size: clamp(24px, 2.6vw, 32px); line-height: 1.12; color: var(--color-slate); }
+  .crux-role { margin-top: 14px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-graphite); }
+  .crux-dot { width: 8px; height: 8px; rotate: 45deg; background: var(--color-ridge-red); flex: none; }
+  .crux-card--edu .crux-dot { background: var(--color-forest-green); }
+  :global(html.dark) .crux-text { color: var(--color-moonstone); }
+  :global(html.dark) :is(.crux-meta, .crux-role) { color: var(--color-dim); }
+
+  .ascent-hint {
+    position: absolute; left: 50%; bottom: 20px; translate: -50% 0; color: var(--color-parchment);
+    opacity: calc(1 - var(--ascent-p, 0) * 12); pointer-events: none;
+  }
+
+  .more summary { list-style: none; }
+  .more summary::-webkit-details-marker { display: none; }
+  .more summary::before { content: '+ '; }
+  .more[open] summary::before { content: '− '; }
+
+  @media (max-width: 767px) {
+    .ascent-deck { top: auto; bottom: 16px; height: 0; }
+    .crux-card { top: auto; bottom: 0; padding: 16px 18px; }
+    .crux-card[data-state="prev"] { opacity: 0; }
+    .crux-text { font-size: 22px; }
+    .ascent-hud { top: 84px; }
+    .ascent-hint { display: none; }
+  }
+
   .waypoint:target > div { animation: wp-flash 2s var(--ease-trail); }
   @keyframes wp-flash { 0%, 40% { background: color-mix(in srgb, var(--color-signal) 30%, transparent); } 100% { background: transparent; } }
 </style>

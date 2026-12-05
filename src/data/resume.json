@@ -10,10 +10,12 @@
       "elevation": 1000,
       "type": "work",
       "bullets": [
-        "In the EMEA **AI Forward Deployed Engineering** team, taking **agentic AI** and **Gemini Enterprise** from pilot to production with customers",
-        "Focused on **regulated industries in DACH**: data residency, sovereignty and **secure-by-design agent architectures** on Google Cloud",
-        "Embedded with customer teams through **discovery, scoping and pilots**"
-      ]
+        "Taking **agentic AI and Gemini Enterprise** from pilot to production with customers, in the EMEA AI Forward Deployed Engineering team",
+        "Focused on **regulated industries in DACH**: data residency, sovereignty and secure-by-design agent architectures",
+        "Embedded with customer teams from **discovery to pilot**"
+      ],
+      "crux": "Agentic AI from pilot to production, in regulated industries.",
+      "show": 2
     },
     {
       "title": "Lead AI Engineer, Founding Team",
@@ -25,12 +27,14 @@
       "elevation": 900,
       "type": "work",
       "bullets": [
-        "Built the **agentic workflow engine** from scratch for compliance-heavy financial clients; it now runs **thousands of executions a month**",
-        "Shipped agentic tools for **Excel, voice, meetings, nested-document extraction and web search**, automating back-office work and regulatory reporting",
-        "Set up the first **CI/CD, deployment pipeline and network-isolated cloud infrastructure** (IaC) for the platform and **LLM hosting**",
-        "Led engineering through **ISO certification** and the groundwork for **SOC 2**",
-        "Mentored new AI engineers and **designed the Senior AI Engineer hiring process**"
-      ]
+        "Built the agentic workflow engine from scratch; it now runs **thousands of executions a month** for compliance-heavy financial clients",
+        "Led **ISO certification** from scoping to delivery, and the SOC 2 effort: team training and integration",
+        "Shipped agentic tools for **Excel, voice, meetings, nested documents and web search**, automating back-office work and regulatory reporting",
+        "Set up the first **CI/CD and network-isolated cloud infrastructure** (IaC) for the platform and LLM hosting",
+        "Mentored new AI engineers and designed the **Senior AI Engineer hiring process**"
+      ],
+      "crux": "Agents that compliance-heavy finance can actually trust.",
+      "show": 2
     },
     {
       "title": "Data Science Lead",
@@ -42,12 +46,14 @@
       "elevation": 740,
       "type": "work",
       "bullets": [
-        "Led the **data science team** of an app-intelligence platform: scoped the projects, mentored the team and shipped **4 ML products running daily in production**",
-        "**App categorization:** IAB taxonomy with text embeddings, **doubling coverage** and **raising accuracy by 25%**",
-        "**Revenue and demographics estimation** for apps, and **cross-store app matching** as a graph built with **Spark**, fuzzy metadata and icon similarity",
-        "Cut a flagship classification job from **3 days to 2 hours (~36x)** on the same hardware with **Triton**, dynamic batching and parallelism; added **vector search and RAG** for review analysis",
-        "After the **acquisition by Similarweb**, moved the predictive systems into Similarweb's products and trained the wider teams to run them"
-      ]
+        "Led the data science team and shipped **4 ML products running daily in production**",
+        "Cut a flagship classification job from **3 days to 2 hours** on the same hardware (Triton, dynamic batching, parallelism)",
+        "App categorization with text embeddings: **2x coverage, +25% accuracy**",
+        "Revenue and demographics estimation, and **cross-store app matching** as a Spark graph of fuzzy metadata and icon similarity",
+        "After the acquisition, moved the predictive systems into **Similarweb's products** and trained the teams to run them"
+      ],
+      "crux": "Taking a 3-day job down to 2 hours, on the same hardware.",
+      "show": 2
     },
     {
       "title": "Junior Machine Learning Engineer",
@@ -59,11 +65,12 @@
       "elevation": 520,
       "type": "work",
       "bullets": [
-        "Built a client's **sales-tracking data warehouse** from scratch on **AWS, Snowflake and dbt**, **cutting processing costs 5x**",
-        "**NLP pipeline** estimating how much Swiss politicians care about given policy domains",
-        "Web app that **detects counterfeit watches** from their vibration signature",
-        "**Airflow** automation for project setup: VMs with Terraform, Slack channels, GitHub projects, time tracking"
-      ]
+        "Built a client's sales-tracking data warehouse on AWS, Snowflake and dbt, **cutting processing costs 5x**",
+        "NLP pipeline estimating how much **Swiss politicians** care about given policy domains",
+        "Web app that detects **counterfeit watches** from their vibration signature"
+      ],
+      "crux": "Many clients, many stacks: from data warehouses to NLP.",
+      "show": 1
     }
   ],
   "education": [
@@ -76,7 +83,8 @@
       "sortYear": 2018,
       "elevation": 400,
       "type": "education",
-      "description": "Master oriented toward **machine-learning techniques applied to autonomous systems** and **continuous improvement** workflows. Thesis: **Monocular 3D vehicle detection** and distance estimation with self-attention mechanism."
+      "description": "Thesis: **monocular 3D vehicle detection** and distance estimation with self-attention.",
+      "crux": "Seeing in 3D with a single camera."
     },
     {
       "title": "Bachelor of Micro-engineering",
@@ -87,7 +95,8 @@
       "sortYear": 2015,
       "elevation": 200,
       "type": "education",
-      "description": "Learned programming and the basics of **micro-engineering and mechanical engineering** to build complex products."
+      "description": "Programming, **micro-engineering** and mechanical engineering.",
+      "crux": "Learning to build complex things from first principles."
     }
   ],
   "academic": [
