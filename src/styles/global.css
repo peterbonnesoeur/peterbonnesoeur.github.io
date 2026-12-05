@@ -32,7 +32,8 @@
   --color-topo-blue: #3F6F86;          /* lake ink */
   --color-lake: #B9CFD8;               /* lake wash */
   --color-ridge-red: #C8342B;          /* trail blaze red */
-  --color-signal: #F2C230;             /* signpost yellow */
+  --color-signal: #F2C230;             /* signpost yellow: Wanderweg */
+  --color-alpine: #2A5DA8;             /* white-blue-white: Alpinwanderweg */
 
   /* Night (dark) */
   --color-night: #14130F;
@@ -56,6 +57,9 @@
     background-color: var(--color-parchment);
     font-feature-settings: "ss01", "cv11";
   }
+
+  /* nothing may push the page sideways on a phone */
+  html, body { overflow-x: clip; }
 
   html.dark {
     color: var(--color-moonstone);
@@ -150,6 +154,12 @@ html.dark ::-webkit-scrollbar-thumb { background: var(--color-campfire-border); 
 /* ---- The journey: content on paper sheets over the fixed Map Room ---- */
 body:has(.map-fixed) #main > :not(#hero),
 body:has(.map-fixed) footer { position: relative; z-index: 1; }
+/* Split variant: the text walks down the right of the docked map */
+@media (min-width: 768px) {
+  html[data-variant="split"] body:has(.map-fixed) #main > :not(#hero),
+  html[data-variant="split"] body:has(.map-fixed) footer { margin-left: 44%; }
+  html[data-variant="split"] body:has(.map-fixed) #main > :not(#hero) { margin-right: 44px; }
+}
 .sheet {
   background: color-mix(in srgb, var(--color-parchment) 96%, transparent);
   border: 1px solid var(--color-stone);

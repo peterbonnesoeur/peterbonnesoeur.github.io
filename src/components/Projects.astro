@@ -1,56 +1,204 @@
 ---
-import { getCollection } from 'astro:content';
-import ProjectCard from './ProjectCard.astro';
+/**
+ * The summit register as a Swiss signpost (Wegweiser): one arm per entry,
+ * the arm's tip coloured like the trail marking for its kind
+ * (yellow = project, white-red-white = publication, white-blue-white = certificate).
+ * Pick an arm, the entry opens beside the post (below it on phones).
+ * Without JS every entry is simply shown under its arm.
+ */
+import { getCollection, render } from 'astro:content';
+import { Image } from 'astro:assets';
 import TopoDivider from './TopoDivider.astro';
 import SectionSign from './SectionSign.astro';
 
 const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const entries = await Promise.all(projects.map(async p => ({ p, Content: (await render(p)).Content })));
 const filters = [
   { id: 'all', label: 'All' },
   { id: 'project', label: 'Projects' },
   { id: 'publication', label: 'Publications' },
   { id: 'certification', label: 'Certificates' },
 ];
+const kind: Record<string, string> = { project: 'Project', publication: 'Publication', certification: 'Certificate', education: 'Education' };
+const pad2 = (k: number) => String(k).padStart(2, '0');
 ---
 
 <section id="projects" aria-labelledby="projects-title" class="sheet max-w-6xl mx-auto px-6 py-20">
   <TopoDivider />
-  <SectionSign waypoint="03" place="Summit Log" time="2 min" title="The summit register" lede="Things I've built, published and certified. Each one is a numbered gold pin on the ridge you just walked." id="projects-title" />
+  <SectionSign waypoint="03" place="Summit Log" time="2 min" title="The summit register" lede="Things I've built, published and certified, on one signpost. Pick a direction." id="projects-title" />
 
-  <div class="flex flex-wrap gap-0 mb-8 border-b border-slate/70 dark:border-moonstone/40" role="group" aria-label="Filter entries">
-    {filters.map((f, i) => (
-      <button
-        type="button"
-        class="filter-btn -mb-px px-4 py-2 text-[12px] uppercase tracking-[0.14em] border border-transparent text-graphite dark:text-dim hover:text-slate dark:hover:text-moonstone aria-pressed:border-slate/70 aria-pressed:border-b-parchment aria-pressed:bg-parchment aria-pressed:text-slate dark:aria-pressed:border-moonstone/40 dark:aria-pressed:border-b-night dark:aria-pressed:bg-night dark:aria-pressed:text-moonstone cursor-pointer transition-colors"
-        data-filter={f.id}
-        aria-pressed={i === 0 ? 'true' : 'false'}
-      >
-        {f.label}
-      </button>
-    ))}
+  <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 mb-8 border-b border-slate/70 dark:border-moonstone/40">
+    <div class="flex flex-wrap gap-0" role="group" aria-label="Filter entries">
+      {filters.map((f, i) => (
+        <button
+          type="button"
+          class="filter-btn -mb-px px-4 py-2 text-[12px] uppercase tracking-[0.14em] border border-transparent text-graphite dark:text-dim hover:text-slate dark:hover:text-moonstone aria-pressed:border-slate/70 aria-pressed:border-b-parchment aria-pressed:bg-parchment aria-pressed:text-slate dark:aria-pressed:border-moonstone/40 dark:aria-pressed:border-b-night dark:aria-pressed:bg-night dark:aria-pressed:text-moonstone cursor-pointer transition-colors"
+          data-filter={f.id}
+          aria-pressed={i === 0 ? 'true' : 'false'}
+        >
+          {f.label}
+        </button>
+      ))}
+    </div>
+    <p class="sp-legend pb-2 flex flex-wrap gap-x-5 gap-y-1 text-[11px] font-mono text-graphite dark:text-dim" aria-hidden="true">
+      <span><i class="sp-chip sp-chip--project"></i>Project</span>
+      <span><i class="sp-chip sp-chip--publication"></i>Publication</span>
+      <span><i class="sp-chip sp-chip--certification"></i>Certificate</span>
+    </p>
   </div>
 
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="projects-grid">
-    {projects.map((p, i) => (
-      <div class:list={['project-item', { 'md:col-span-2': p.data.featured && i < 2 }]} data-category={p.data.category} data-pin={i + 1}>
-        <ProjectCard no={i + 1} {...p.data} featured={p.data.featured && i < 2} />
-      </div>
-    ))}
+  <div class="sp" data-signpost>
+    <span class="sp-pole" aria-hidden="true"></span>
+    {entries.map(({ p, Content }, i) => {
+      const d = p.data;
+      const href = d.url || d.github;
+      const ext = href?.startsWith('http');
+      return (
+        <div class="sp-item" data-category={d.category}>
+          <h3 class="sp-head">
+            <button type="button" class:list={['sp-arm', `sp-arm--${d.category}`]} id={`arm-${i}`} aria-expanded={i === 0 ? 'true' : 'false'} aria-controls={`entry-${i}`}>
+              <span class="sp-no">{pad2(i + 1)}</span>
+              <span class="sp-title">{d.title}</span>
+              <span class="sp-tip" aria-hidden="true"></span>
+            </button>
+          </h3>
+          <article class="sp-panel" id={`entry-${i}`} aria-labelledby={`arm-${i}`} data-open={i === 0 ? '' : undefined}>
+            {(d.image || d.imageUrl) && (
+              <div class="sp-img">
+                {d.image && typeof d.image !== 'string'
+                  ? <Image src={d.image} alt="" widths={[480, 960]} sizes="(min-width: 768px) 600px, 100vw" loading="lazy" />
+                  : <img src={(typeof d.image === 'string' ? d.image : d.imageUrl)} alt="" loading="lazy" decoding="async" />}
+              </div>
+            )}
+            <div class="sp-body">
+              <p class="sp-kind"><i class:list={['sp-chip', `sp-chip--${d.category}`]}></i>{kind[d.category] ?? d.category} · No. {pad2(i + 1)}</p>
+              <p class="sp-name">{d.title}</p>
+              <p class="sp-desc">{d.description}</p>
+              <div class="sp-more"><Content /></div>
+              <p class="sp-tags">{d.tags.join(' · ')}</p>
+              <p class="sp-links">
+                {d.url && <a href={d.url} target={d.url.startsWith('http') ? '_blank' : undefined} rel={d.url.startsWith('http') ? 'noopener' : undefined}>{d.url.startsWith('http') ? 'Open ↗' : 'Open the tool →'}</a>}
+                {d.github && <a href={d.github} target="_blank" rel="noopener">Code ↗</a>}
+                {!href && <span>Nothing to link yet</span>}
+              </p>
+            </div>
+          </article>
+        </div>
+      );
+    })}
   </div>
   <p id="projects-empty" class="hidden text-graphite dark:text-dim py-8">Nothing signed here yet.</p>
 </section>
 
+<style>
+  .sp-chip { display: inline-block; width: 18px; height: 8px; margin-right: 6px; vertical-align: 1px; border: 1px solid rgb(0 0 0 / .25); }
+  .sp-chip--project { background: var(--color-signal); }
+  .sp-chip--publication { background: linear-gradient(var(--color-ridge-red), var(--color-ridge-red)) center / 100% 34% no-repeat, #fff; }
+  .sp-chip--certification { background: linear-gradient(var(--color-alpine), var(--color-alpine)) center / 100% 34% no-repeat, #fff; }
+
+  .sp { position: relative; }
+  .sp-item + .sp-item { margin-top: 8px; }
+  .sp-item { scroll-margin-top: 84px; }
+  .sp-head { font: inherit; margin: 0; }
+
+  /* An arm of the signpost: yellow plate, black lettering, arrow tip */
+  .sp-arm {
+    --tip: var(--color-signal);
+    position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px;
+    padding: 8px 40px 8px 14px; text-align: left; cursor: pointer;
+    background: var(--color-signal); color: #1F1D1A;
+    clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 50%, calc(100% - 22px) 100%, 0 100%);
+    box-shadow: inset 0 -2px 0 rgb(0 0 0 / .12);
+    transition: transform .4s var(--ease-trail), filter .3s;
+  }
+  .sp-arm--publication { --tip: linear-gradient(#fff 0 33%, var(--color-ridge-red) 33% 67%, #fff 67%); }
+  .sp-arm--certification { --tip: linear-gradient(#fff 0 33%, var(--color-alpine) 33% 67%, #fff 67%); }
+  .sp-tip { position: absolute; right: 0; top: 0; bottom: 0; width: 34px; background: var(--tip); }
+  .sp-arm--project .sp-tip { display: none; }
+  .sp-no { font: 500 11px/1 var(--font-mono); opacity: .65; flex: none; }
+  .sp-title { font-size: 15px; font-weight: 600; line-height: 1.2; }
+  .sp-arm:hover { filter: brightness(1.04); }
+  .sp-arm:focus-visible { outline: 2px solid var(--color-slate); outline-offset: 3px; }
+  .sp-arm[aria-expanded="true"] { transform: translateX(10px); box-shadow: inset 0 -2px 0 rgb(0 0 0 / .12), inset 4px 0 0 #1F1D1A; }
+
+  /* The entry the arm points at */
+  .sp-panel { display: none; margin: 10px 0 18px; background: var(--color-warm-white); border: 1px solid var(--color-stone); }
+  .sp-panel[data-open] { display: block; animation: sp-in .5s var(--ease-trail); }
+  @keyframes sp-in { from { opacity: 0; transform: translateY(8px); } }
+  :global(html:not(.js)) .sp-panel { display: block; }
+  .sp-img { aspect-ratio: 16 / 9; overflow: hidden; border-bottom: 1px solid var(--color-stone); background: var(--color-stone); }
+  .sp-img :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .sp-body { padding: 18px 20px 20px; }
+  .sp-kind { font: 500 11px/1.4 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--color-graphite); }
+  .sp-name { margin-top: 8px; font-family: var(--font-heading); font-size: 30px; line-height: 1.1; color: var(--color-slate); }
+  .sp-desc { margin-top: 8px; font-size: 15px; line-height: 1.55; color: var(--color-slate); }
+  .sp-more { margin-top: 8px; font-size: 14px; line-height: 1.55; color: var(--color-graphite); }
+  .sp-more :global(p + p) { margin-top: 6px; }
+  .sp-tags { margin-top: 12px; font: 400 11px/1.5 var(--font-mono); color: var(--color-graphite); }
+  .sp-links { margin-top: 14px; display: flex; gap: 18px; font: 500 12px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+  .sp-links a { color: var(--color-trail-orange); text-decoration: underline; text-underline-offset: 4px; }
+  .sp-links span { color: var(--color-pencil); }
+
+  :global(html.dark) .sp-panel { background: var(--color-campfire); border-color: var(--color-campfire-border); }
+  :global(html.dark) .sp-img { border-color: var(--color-campfire-border); }
+  :global(html.dark) :is(.sp-name, .sp-desc) { color: var(--color-moonstone); }
+  :global(html.dark) :is(.sp-kind, .sp-more, .sp-tags) { color: var(--color-dim); }
+  :global(html.dark) .sp-links a { color: var(--color-trail-orange-dark); }
+  :global(html.dark) .sp-arm:focus-visible { outline-color: var(--color-moonstone); }
+
+  /* Desktop: arms on a post at the left, the open entry beside it */
+  .sp-pole { display: none; }
+  @media (min-width: 768px) {
+    :global(html.js) .sp { padding-left: 0; }
+    :global(html.js) .sp-item { width: min(26rem, 42%); position: static; }
+    :global(html.js) .sp-pole {
+      display: block; position: absolute; left: 16px; top: -24px; bottom: -40px; width: 12px;
+      background: linear-gradient(90deg, #6F6A61, #B8B1A4 45%, #77716A); z-index: -1;
+    }
+    :global(html.js) .sp-panel { position: absolute; top: 0; right: 0; width: calc(58% - 2.5rem); margin: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .sp-arm, .sp-panel[data-open] { transition: none; animation: none; } }
+</style>
+
 <script>
+  const post = document.querySelector<HTMLElement>('[data-signpost]');
+  const items = [...document.querySelectorAll<HTMLElement>('.sp-item')];
+  const wide = matchMedia('(min-width: 768px)');
+  const fit = () => {
+    // the open entry sits beside the post: keep the section tall enough for it
+    const open = post?.querySelector<HTMLElement>('.sp-panel[data-open]');
+    if (post) post.style.minHeight = wide.matches && open ? open.offsetHeight + 'px' : '';
+  };
+  const select = (item: HTMLElement | undefined, scroll = false) => {
+    items.forEach(it => {
+      const on = it === item;
+      it.querySelector('.sp-arm')!.setAttribute('aria-expanded', String(on));
+      it.querySelector('.sp-panel')!.toggleAttribute('data-open', on);
+    });
+    fit();
+    if (scroll && item && !wide.matches) item.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
+  items.forEach(it => it.querySelector('.sp-arm')!.addEventListener('click', () => {
+    const open = it.querySelector('.sp-arm')!.getAttribute('aria-expanded') === 'true';
+    // on a phone a second tap folds the arm back; beside the post one is always open
+    select(open && !wide.matches ? undefined : it, !open);
+  }));
+  addEventListener('resize', fit);
+  addEventListener('load', fit);
+  post?.querySelectorAll('img').forEach(img => img.addEventListener('load', fit));
+  fit();
+
   const buttons = document.querySelectorAll<HTMLButtonElement>('.filter-btn');
   buttons.forEach(btn => btn.addEventListener('click', () => {
     buttons.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
     const f = btn.dataset.filter;
-    let shown = 0;
-    document.querySelectorAll<HTMLElement>('.project-item').forEach(item => {
-      const on = f === 'all' || item.dataset.category === f;
-      item.hidden = !on;
-      if (on) shown++;
+    const shown = items.filter(it => {
+      const on = f === 'all' || it.dataset.category === f;
+      it.hidden = !on;
+      return on;
     });
-    document.getElementById('projects-empty')?.classList.toggle('hidden', shown > 0);
+    document.getElementById('projects-empty')?.classList.toggle('hidden', shown.length > 0);
+    const current = items.find(it => it.querySelector('.sp-panel')!.hasAttribute('data-open'));
+    if (!current || current.hidden || wide.matches) select(current && !current.hidden ? current : wide.matches ? shown[0] : undefined);
   }));
 </script>

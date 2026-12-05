@@ -9,19 +9,52 @@ import Terminal from '../components/Terminal.astro';
 import KonamiEgg from '../components/KonamiEgg.astro';
 import JourneyGap from '../components/JourneyGap.astro';
 import terrain from '../data/terrain.json';
+import resume from '../data/resume.json';
+
 const km = (terrain.route.lengthMeters / 1000).toFixed(1);
+// Layout under review, one build each (docs/proposals.md):
+// journey = A, the map behind the whole page; guide = B, map in the hero only; split = C, map docked beside the text
+const variant = import.meta.env.PUBLIC_VARIANT || 'journey';
+const journey = variant === 'journey';
+const split = variant === 'split';
+
+const site = 'https://www.maximebonnesoeur.ovh/';
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Person',
+      '@id': `${site}#me`,
+      name: 'Maxime Bonnesoeur',
+      url: site,
+      image: `${site}og.jpg`,
+      jobTitle: resume.experience[0].title,
+      worksFor: { '@type': 'Organization', name: 'Google Cloud', url: 'https://cloud.google.com/' },
+      alumniOf: { '@type': 'CollegeOrUniversity', name: 'EPFL', url: 'https://www.epfl.ch/' },
+      address: { '@type': 'PostalAddress', addressLocality: 'Zürich', addressCountry: 'CH' },
+      knowsAbout: ['Agentic AI', 'Large language models', 'Machine learning engineering', 'MLOps', 'Computer vision', 'Robotics'],
+      sameAs: [
+        'https://www.linkedin.com/in/maxime-bonnesoeur/',
+        'https://github.com/peterbonnesoeur',
+        'https://huggingface.co/peterbonnesoeur',
+        'https://kaggle.com/peterbonnesoeur',
+      ],
+    },
+    { '@type': 'WebSite', '@id': `${site}#site`, url: site, name: 'Maxime Bonnesoeur', publisher: { '@id': `${site}#me` }, inLanguage: 'en' },
+  ],
+};
 ---
 
-<BaseLayout>
+<BaseLayout jsonLd={jsonLd}>
   <MapRoom />
-  <JourneyGap cam="hb" id="basecamp" stop="Base camp" place="Zürich HB" alt="408 m" note="Base camp. Every walk starts at the station." />
-  <About />
+  {journey && <JourneyGap cam="hb" id="basecamp" stop="Base camp" place="Zürich HB" alt="408 m" note="Base camp. Every walk starts at the station." />}
+  {split ? <div id="basecamp" data-cam="hb" data-stop="Base camp"><About /></div> : <About />}
   <ElevationTimeline />
-  <JourneyGap cam="ridge" id="ridge" stop="Projects" place="The ridge" alt="Planetenweg" note="Along the ridge: one find per stop." />
-  <Projects />
-  <JourneyGap cam="felsenegg" id="felsenegg" stop="Contact" place="Felsenegg" alt="804 m" note="End of the ridge. Sign the book." />
-  <Contact />
-  <JourneyGap cam="sheet" place="Sheet 1091" alt={`${km} km`} note="The whole walk, from above. Tap the map: gravity does the rest." />
+  {journey && <JourneyGap cam="ridge" id="ridge" stop="Projects" place="The ridge" alt="Planetenweg" note="Along the ridge to the signpost." />}
+  {split ? <div id="ridge" data-cam="ridge" data-stop="Projects"><Projects /></div> : <Projects />}
+  {journey && <JourneyGap cam="felsenegg" id="felsenegg" stop="Contact" place="Felsenegg" alt="804 m" note="End of the ridge. Sign the book." />}
+  {split ? <div id="felsenegg" data-cam="felsenegg" data-stop="Contact"><Contact /></div> : <Contact />}
+  {journey && <JourneyGap cam="sheet" place="Sheet 1091" alt={`${km} km`} note="The whole walk, from above." />}
   <Terminal />
   <KonamiEgg />
 </BaseLayout>

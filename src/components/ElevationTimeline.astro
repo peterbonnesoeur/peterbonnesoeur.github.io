@@ -1,8 +1,8 @@
 ---
 /**
  * The Ascent: the career walked up the real Uetliberg trail on the Map Room
- * behind the page (one pitch per role, a crux card tied to a flag on the
- * slope), then the roles in brief.
+ * behind the page (one stop per role, a crux card tied to a signpost on the
+ * slope), then the roles in brief. In the field-guide variant only the roles in brief.
  * Data: src/data/resume.json (sortYear → order, elevation → height).
  */
 import TopoDivider from './TopoDivider.astro';
@@ -44,6 +44,11 @@ function renderBold(text: string): string {
 }
 
 const roadbook = [...pts].reverse(); // newest first
+const variant = import.meta.env.PUBLIC_VARIANT || 'journey';
+const climb = variant !== 'guide';
+const lede = climb
+  ? `A career as a climb: ${entries.length} stops up the Uetliberg, +${totalGain} m of "career altitude". Scroll to climb, or jump to the roles in brief.`
+  : `${entries.length} stops up the Uetliberg, +${totalGain} m of "career altitude", newest first. The crux of each, then what came out of it.`;
 ---
 
 <section id="work" aria-labelledby="work-title" data-no-reveal>
@@ -54,22 +59,22 @@ const roadbook = [...pts].reverse(); // newest first
       place="The Ascent"
       time="3 min"
       title="The route so far"
-      lede={`A career as a climb: ${entries.length} pitches up the Uetliberg, +${totalGain} m of "career altitude". Scroll to climb, or jump to the roles in brief.`}
+      lede={lede}
       id="work-title"
     />
-    <a href="#roadbook" class="eyebrow mt-6 inline-block text-trail-orange dark:text-trail-orange-dark underline underline-offset-4">Roles in brief ↓</a>
+    {climb && <a href="#roadbook" class="eyebrow mt-6 inline-block text-trail-orange dark:text-trail-orange-dark underline underline-offset-4">Roles in brief ↓</a>}
   </div>
 
-  <!-- The climb: one pitch per role, walked up the real trail behind the page -->
-  <ol class="climb" aria-label="The climb, pitch by pitch">
+  <!-- The climb: one stop per role, walked up the real trail behind the page -->
+  {climb && <ol class="climb" aria-label="The climb, stop by stop">
     {pts.map(p => {
       const side = p.i % 2 === 0 ? 'left' : 'right';
       const edu = p.type === 'education';
       return (
-        <li id={`pitch-${p.i}`} class="climb-step" data-cam={`wp:${p.i}`} data-side={side}
+        <li id={`stop-${p.i}`} class="climb-step" data-cam={`wp:${p.i}`} data-side={side}
             data-flag={`${short(p)} · ${p.elevation} m`} data-stop={`${p.sortYear} · ${short(p)}`}>
           <article data-card class:list={['crux-card', edu && 'crux-card--edu', side === 'right' && 'crux-card--right']}>
-            <div class="crux-meta">Pitch {pad2(p.i + 1)} / {pad2(entries.length)} · {p.period} · {p.elevation} m</div>
+            <div class="crux-meta">Stop {pad2(p.i + 1)} / {pad2(entries.length)} · {p.period} · {p.elevation} m</div>
             <div class="eyebrow crux-label">The crux</div>
             <p class="crux-text">{p.crux}</p>
             <div class="crux-role"><span class="crux-dot"></span>{p.title} · {short(p)}</div>
@@ -79,7 +84,7 @@ const roadbook = [...pts].reverse(); // newest first
         </li>
       );
     })}
-  </ol>
+  </ol>}
 
   <div id="roadbook" class="sheet max-w-6xl mx-auto px-6 pt-14 pb-16 scroll-mt-24">
   <h3 class="eyebrow mb-6 text-graphite dark:text-dim">Roles in brief</h3>
@@ -148,7 +153,7 @@ const roadbook = [...pts].reverse(); // newest first
 
 
 <style>
-  .climb { list-style: none; margin: 0; padding: 0; }
+  .climb { list-style: none; margin: 0; padding: 0; overflow-x: clip; }
   .climb-step { min-height: 92svh; display: flex; align-items: center; max-width: 72rem; margin: 0 auto; padding: 0 24px; perspective: 1100px; }
   .climb-step[data-side="right"] { justify-content: flex-end; }
 
@@ -161,31 +166,32 @@ const roadbook = [...pts].reverse(); // newest first
     backdrop-filter: blur(6px);
     transform-origin: 50% 100%;
   }
+  /* the card wears the trail blaze: white-red-white (yellow for the school years, still on the valley path) */
   .crux-card::before {
-    content: ''; position: absolute; inset: -1px -1px auto; height: 3px;
-    background: linear-gradient(90deg, #8C5E17, #E7C46A 30%, #FFF1C2 50%, #D6A445 70%, #8C5E17);
-    background-size: 200% 100%; animation: gilt 6s linear infinite;
+    content: ''; position: absolute; inset: -1px -1px auto; height: 9px;
+    background: linear-gradient(#fff 0 33%, var(--color-ridge-red) 33% 67%, #fff 67%);
+    border-bottom: 1px solid var(--color-stone);
   }
-  @keyframes gilt { to { background-position: -200% 0; } }
+  .crux-card--edu::before { background: var(--color-signal); }
   :global(html.js) .crux-card { opacity: 0; transform: translateY(70px) rotateX(-55deg); transition: transform 1s var(--ease-trail), opacity .8s var(--ease-trail); }
   :global(html.js) .climb-step:global(.in) .crux-card { opacity: 1; transform: none; }
   :global(html.dark) .crux-card { background: color-mix(in srgb, var(--color-campfire) 94%, transparent); border-color: var(--color-campfire-border); box-shadow: 0 30px 60px -24px rgb(0 0 0 / .85); }
   .crux-meta { font-family: var(--font-mono); font-size: 11px; color: var(--color-graphite); }
-  .crux-label { margin-top: 14px; color: #9A6B1F; }
+  .crux-label { margin-top: 14px; color: var(--color-ridge-red); }
   .crux-card--edu .crux-label { color: var(--color-forest-green); }
   .crux-text { margin-top: 4px; font-family: var(--font-heading); font-size: clamp(25px, 2.6vw, 33px); line-height: 1.1; color: var(--color-slate); }
   .crux-role { margin-top: 14px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-graphite); }
-  .crux-dot { width: 8px; height: 8px; rotate: 45deg; background: linear-gradient(135deg, #FFF1C2, #D6A445 50%, #7A5114); flex: none; }
+  .crux-dot { width: 8px; height: 8px; rotate: 45deg; background: var(--color-signal); outline: 1px solid #1F1D1A; flex: none; }
   .crux-card--edu .crux-dot { background: var(--color-forest-green); }
   .crux-outcome { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--color-stone); font-size: 14px; line-height: 1.5; color: var(--color-graphite); }
   .crux-more { display: inline-block; margin-top: 10px; font: 500 10px/1 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--color-trail-orange); }
   :global(html.dark) .crux-text { color: var(--color-moonstone); }
   :global(html.dark) :is(.crux-meta, .crux-role, .crux-outcome) { color: var(--color-dim); }
   :global(html.dark) .crux-more { color: var(--color-trail-orange-dark); }
-  :global(html.dark) .crux-label { color: #E2B24E; }
+  :global(html.dark) .crux-label { color: #F07A6E; }
+  :global(html.dark) .crux-card--edu .crux-label { color: var(--color-forest-green-dark); }
   @media (prefers-reduced-motion: reduce) {
     :global(html.js) .crux-card { opacity: 1; transform: none; transition: none; }
-    .crux-card::before { animation: none; }
     .climb-step { min-height: auto; padding-block: 24px; }
   }
   :global(html.no-journey) .climb-step { min-height: auto; padding-block: 24px; }
@@ -196,8 +202,16 @@ const roadbook = [...pts].reverse(); // newest first
   .more[open] summary::before { content: '− '; }
 
   @media (max-width: 767px) {
-    .climb-step, .climb-step[data-side="right"] { justify-content: center; align-items: flex-end; padding-bottom: 72px; }
-    .crux-text { font-size: 24px; }
+    /* phones: the map takes the top of the screen, the card the bottom */
+    .climb-step, .climb-step[data-side="right"] { min-height: 84svh; justify-content: center; align-items: flex-end; padding-bottom: 76px; }
+    .crux-card { padding: 18px 18px 14px; }
+    .crux-text { font-size: 23px; }
+    .crux-outcome { font-size: 13px; }
+  }
+  /* Split variant: the cards walk down the text column, the docked map follows */
+  :global(html[data-variant="split"]) .climb-step { min-height: 64svh; justify-content: center; align-items: center; }
+  @media (max-width: 767px) {
+    :global(html[data-variant="split"]) .climb-step { min-height: 56svh; align-items: center; padding: 30svh 16px 0; }
   }
 
   .waypoint:target > div { animation: wp-flash 2s var(--ease-trail); }
@@ -205,7 +219,7 @@ const roadbook = [...pts].reverse(); // newest first
 </style>
 
 <script>
-  // Cards flip in when their pitch comes into view
+  // Cards flip in when their stop comes into view
   const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('in', e.isIntersecting)), { rootMargin: '-25% 0px -25% 0px' });
   document.querySelectorAll('.climb-step').forEach(el => io.observe(el));
 </script>

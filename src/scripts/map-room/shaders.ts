@@ -218,19 +218,20 @@ void main() {
   if (vT > head) discard;
   float behind = head - vT;
   float spark = exp(-behind * 14.0) * step(head, 1.15);   // the impulse
-  float rest = mix(0.55, 0.6, uDark);                    // what stays once fired
+  float rest = mix(0.42, 0.5, uDark);                    // what stays once fired
   float a = (rest + spark * (1.0 - rest)) * uShow;
   a *= 1.0 - smoothstep(0.55, 1.0, abs(vSide));          // soft edges
-  vec3 ink = mix(vec3(0.70, 0.17, 0.13), vec3(0.98, 0.52, 0.30), uDark);
-  vec3 hot = mix(vec3(0.91, 0.36, 0.22), vec3(1.0, 0.86, 0.55), uDark);
+  // lake-ink blue: the runs stay apart from the red-white trail marking
+  vec3 ink = mix(vec3(0.20, 0.38, 0.50), vec3(0.45, 0.68, 0.80), uDark);
+  vec3 hot = mix(vec3(0.24, 0.62, 0.86), vec3(0.78, 0.93, 1.0), uDark);
   outColor = vec4(mix(ink, hot, spark), a);
 }
 `;
 
-// The home route as gold leaf: flakes ~6 m long, each tilted its own way, so
-// the line glints as the light (pointer) and the camera move. Drawn twice:
-// a dark halo underneath, then the leaf.
-export const goldFrag = /* glsl */ `#version 300 es
+// The home route, marked the Swiss way. Drawn twice: a paper halo, then the
+// marking. Both passes are opaque inside the line (discard outside), so the
+// overlapping quads at the joints never double up into dashes.
+export const markFrag = /* glsl */ `#version 300 es
 precision highp float;
 
 in float vT;
@@ -239,65 +240,28 @@ in float vSide;
 
 uniform float uDraw;        // 0..1 of the route drawn
 uniform float uLen;         // metres
-uniform float uGlint;       // light phase
+uniform float uSplit;       // 0..1 where the hiking trail becomes a mountain trail
 uniform float uHalo;        // 1 = halo pass
 uniform float uDark;
 out vec4 outColor;
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-
+// Swiss trail marking: yellow (Wanderweg) in town, white-red-white
+// (Bergwanderweg) from the foot of the hill, edged in ink.
 void main() {
   if (vT > uDraw) discard;
   float edge = abs(vSide);
+  if (edge > 0.92) discard;
   if (uHalo > 0.5) {
-    vec3 c = mix(vec3(0.97, 0.94, 0.87), vec3(0.03, 0.03, 0.02), uDark);
-    outColor = vec4(c, (1.0 - smoothstep(0.55, 1.0, edge)) * 0.8);
+    outColor = vec4(mix(vec3(0.97, 0.94, 0.87), vec3(0.03, 0.03, 0.02), uDark), 1.0);
     return;
   }
-  float m = vT * uLen;
-  float flake = floor(m / 6.0);
-  float tilt = hash(vec2(flake, step(0.0, vSide))) * 6.2832;
-  float spec = pow(max(0.0, cos(tilt + uGlint)), 24.0);
-  float sheen = pow(max(0.0, cos(tilt * 0.5 + uGlint * 0.7 + 1.3)), 6.0);
-  vec3 deep = vec3(0.47, 0.30, 0.07), mid = vec3(0.80, 0.58, 0.20), hi = vec3(1.0, 0.93, 0.66);
-  vec3 col = mix(deep, mid, 0.45 + 0.4 * (1.0 - edge) + 0.15 * sheen);
-  col = mix(col, hi, spec);
-  outColor = vec4(col, 1.0 - smoothstep(0.62, 1.0, edge));
-}
-`;
-
-// Gold beads that roll down the real slopes (gravity on the heightmap)
-export const beadVert = /* glsl */ `#version 300 es
-precision highp float;
-layout(location = 0) in vec3 aBead;   // u, v, seed
-uniform sampler2D uHeight;
-uniform mat4 uViewProj;
-uniform float uLift;
-uniform float uRelief;
-uniform float uSize;
-out float vSeed;
-void main() {
-  float y = texture(uHeight, aBead.xy).r * uRelief * uLift + 0.008;
-  gl_Position = uViewProj * vec4(aBead.x * 2.0 - 1.0, y, aBead.y * 2.0 - 1.0, 1.0);
-  gl_PointSize = uSize * (0.8 + 0.4 * aBead.z) / gl_Position.w;
-  vSeed = aBead.z;
-}
-`;
-
-export const beadFrag = /* glsl */ `#version 300 es
-precision highp float;
-in float vSeed;
-uniform float uGlint;
-out vec4 outColor;
-void main() {
-  vec2 d = gl_PointCoord * 2.0 - 1.0;
-  float r2 = dot(d, d);
-  if (r2 > 1.0) discard;
-  vec3 n = vec3(d.x, -d.y, sqrt(1.0 - r2));
-  vec3 l = normalize(vec3(cos(uGlint) * 0.6, 0.7, 0.6));
-  float diff = max(0.0, dot(n, l));
-  float spec = pow(max(0.0, dot(reflect(-l, n), vec3(0.0, 0.0, 1.0))), 28.0);
-  vec3 col = mix(vec3(0.42, 0.27, 0.06), vec3(0.86, 0.64, 0.24), diff) + spec * vec3(1.0, 0.95, 0.75);
-  outColor = vec4(col, smoothstep(1.0, 0.8, r2));
+  vec3 ink = vec3(0.12, 0.11, 0.10);
+  vec3 yellow = vec3(0.95, 0.76, 0.19);
+  vec3 red = vec3(0.78, 0.20, 0.17), white = vec3(1.0, 0.99, 0.96);
+  float mountain = step(uSplit, vT);
+  vec3 berg = edge < 0.4 ? red : white;
+  vec3 col = mix(yellow, berg, mountain);
+  if (edge > 0.74) col = ink;
+  outColor = vec4(col, 1.0);
 }
 `;

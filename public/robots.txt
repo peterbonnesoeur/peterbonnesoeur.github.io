@@ -1,0 +1,7 @@
+# Welcome, crawlers. Everything public is listed in the sitemap.
+# The family tools carry a noindex tag instead of a Disallow here,
+# so that crawlers can read it.
+User-agent: *
+Allow: /
+
+Sitemap: https://www.maximebonnesoeur.ovh/sitemap.xml

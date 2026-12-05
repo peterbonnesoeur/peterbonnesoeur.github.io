@@ -21,6 +21,8 @@ const projects = defineCollection({
       // A relative path to src/assets (optimised by Astro), or a /public path
       // for files Astro cannot optimise (the animated face-mask WebP).
       image: z.union([image(), z.string().startsWith('/')]).optional(),
+      // Served as-is from public/ (animated images), see CLAUDE.md
+      imageUrl: z.string().startsWith('/').optional(),
       url: z.string().optional(),
       github: z.string().optional(),
       tags: z.array(z.string()).default([]),

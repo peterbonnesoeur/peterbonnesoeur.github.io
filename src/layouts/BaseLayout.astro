@@ -13,6 +13,12 @@ interface Props {
   currentPath?: string;
   /** Keep the page out of search engines (the family tools). */
   noindex?: boolean;
+  /** Page language (the family tools are in French). */
+  lang?: string;
+  /** Social preview image, absolute path on the site. */
+  image?: string;
+  /** Structured data (schema.org) for this page. */
+  jsonLd?: Record<string, unknown>;
 }
 
 const {
@@ -20,25 +26,46 @@ const {
   description = "Forward Deployed Engineer at Google Cloud in Zürich. Agentic AI, LLM pipelines and the infrastructure to run them in regulated industries.",
   currentPath = Astro.url.pathname,
   noindex = false,
+  lang = 'en',
+  image = '/og.jpg',
+  jsonLd,
 } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const ogImage = new URL(image, Astro.site).href;
+// Homepage layout under review (A journey, B guide, C split): one build each, see docs/proposals.md
+const variant = import.meta.env.PUBLIC_VARIANT || 'journey';
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={lang} data-variant={variant}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="google-site-verification" content="8C8gZ-CA-brvYxCJw3vDHvM5DDSMJ80V5VGK88Xn2tY" />
     <meta name="description" content={description} />
     <meta name="author" content="Maxime Bonnesoeur" />
-    {noindex && <meta name="robots" content="noindex, nofollow" />}
-    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    {noindex ? <meta name="robots" content="noindex, nofollow" /> : <meta name="robots" content="index, follow, max-image-preview:large" />}
+    <link rel="canonical" href={canonical} />
+    <link rel="sitemap" href="/sitemap.xml" />
+    <meta name="theme-color" content="#F3EEE4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14130F" media="(prefers-color-scheme: dark)" />
 
-    <!-- Open Graph -->
+    <!-- Open Graph / social previews -->
+    <meta property="og:site_name" content="Maxime Bonnesoeur" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content={Astro.url.href} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={lang === 'fr' ? 'fr_CH' : 'en_GB'} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Relief map of Zürich and the Uetliberg, with the name Maxime Bonnesoeur" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
 
     <title>{title}</title>
 

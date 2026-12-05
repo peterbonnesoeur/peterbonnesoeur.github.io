@@ -29,4 +29,5 @@ const { cam, place, alt, note, id, stop } = Astro.props;
   /* without WebGL there is no map to look at: close the gap */
   :global(.no-journey) .journey-gap { height: auto; padding: 3rem 0; }
   @media (prefers-reduced-motion: reduce) { .journey-gap { height: 40svh; } }
+  @media (max-width: 767px) { .journey-gap { height: 64svh; padding-bottom: 14svh; } .journey-note { font-size: 17px; } }
 </style>
