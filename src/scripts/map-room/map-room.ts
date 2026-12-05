@@ -2,7 +2,7 @@
 // Raw WebGL2, no dependencies. Renders only when something changes
 // (scroll, resize, pointer, theme): 0 frames per second at rest.
 
-import { vert, frag } from './shaders';
+import { vert, frag, nerveVert, nerveFrag } from './shaders';
 
 interface TerrainMeta {
   sizeMeters: number;
@@ -128,13 +128,18 @@ export async function initMapRoom(root: HTMLElement) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'low-power' });
   if (!gl) { root.classList.add('no-webgl'); return; }
 
-  let prog: WebGLProgram;
+  const link = (vs: string, fs: string) => {
+    const p = gl.createProgram()!;
+    gl.attachShader(p, compile(gl, gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compile(gl, gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'link');
+    return p;
+  };
+  let prog: WebGLProgram, nprog: WebGLProgram;
   try {
-    prog = gl.createProgram()!;
-    gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, vert));
-    gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, frag));
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || 'link');
+    prog = link(vert, frag);
+    nprog = link(nerveVert, nerveFrag);
   } catch (e) {
     console.warn('[map-room]', e);
     root.classList.add('no-webgl');
@@ -160,25 +165,6 @@ export async function initMapRoom(root: HTMLElement) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, dem.w, dem.h, 0, gl.RED, gl.UNSIGNED_BYTE, dem.lake);
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]])
     gl.texParameteri(gl.TEXTURE_2D, k, v);
-
-  // Worn paths from Strava (optional layer)
-  const texR = gl.createTexture();
-  gl.activeTexture(gl.TEXTURE2);
-  gl.bindTexture(gl.TEXTURE_2D, texR);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([0]));
-  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]])
-    gl.texParameteri(gl.TEXTURE_2D, k, v);
-  if (root.dataset.runs) {
-    const img = new Image();
-    img.src = root.dataset.runs;
-    img.decode().then(() => {
-      gl.activeTexture(gl.TEXTURE2);
-      gl.bindTexture(gl.TEXTURE_2D, texR);
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, img);
-      request();
-    }).catch(() => {});
-  }
 
   const mesh = buildMesh(matchMedia('(max-width: 640px)').matches ? 160 : 255);
   const vao = gl.createVertexArray();
@@ -206,9 +192,7 @@ export async function initMapRoom(root: HTMLElement) {
     lakeFill: U('uLakeFill'), trailDraw: U('uTrailDraw'), dark: U('uDark'), headlamp: U('uHeadlamp'),
     pointer: U('uPointer'), res: U('uResolution'), sunAz: U('uSunAz'),
     trail: U('uTrail'), trailN: U('uTrailN'), trailLen: U('uTrailLen'),
-    runs: U('uRuns'), runsShow: U('uRunsShow'),
   };
-  gl.uniform1i(u.runs, 2);
   gl.uniform1i(u.height, 0);
   gl.uniform1i(u.lake, 1);
   gl.uniform2f(u.texel, 1 / dem.w, 1 / dem.h);
@@ -223,6 +207,63 @@ export async function initMapRoom(root: HTMLElement) {
   const RELIEF = (range / meta.sizeMeters) * 2 * 3;
   gl.uniform1f(u.relief, RELIEF);
   gl.enable(gl.DEPTH_TEST);
+
+  // ---- Nerves: Strava runs, fired one after another -----------------------
+  const N = (n: string) => gl.getUniformLocation(nprog, n);
+  const nu = {
+    viewProj: N('uViewProj'), lift: N('uLift'), relief: N('uRelief'), res: N('uResolution'), width: N('uWidth'),
+    clock: N('uClock'), stagger: N('uStagger'), dur: N('uDur'), show: N('uShow'), dark: N('uDark'),
+  };
+  const nerves = { vao: gl.createVertexArray(), count: 0, runs: 0, clock: 0, last: 0, total: 0 };
+  const STAGGER = 0.32, DUR = 1.4;
+  gl.useProgram(nprog);
+  gl.uniform1i(N('uHeight'), 0);
+  gl.uniform1f(nu.relief, RELIEF);
+  gl.uniform1f(nu.stagger, STAGGER);
+  gl.uniform1f(nu.dur, DUR);
+  gl.useProgram(prog);
+  if (root.dataset.runs) {
+    fetch(root.dataset.runs).then(r => r.arrayBuffer()).then(buf => {
+      const q = new Uint16Array(buf);
+      const S = 1 / 65535;
+      let k = 0;
+      const nRuns = q[k++];
+      const v: number[] = [];
+      for (let run = 0; run < nRuns; run++) {
+        const segs: number[][] = [];
+        for (let s = q[k++]; s > 0; s--) {
+          const n = q[k++];
+          const pts: number[] = [];
+          for (let i = 0; i < n; i++) { pts.push(q[k] * S, q[k + 1] * S); k += 2; }
+          segs.push(pts);
+        }
+        // t along the run: by length across all its public stretches
+        let len = 0;
+        for (const p of segs) for (let i = 2; i < p.length; i += 2) len += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
+        let acc = 0;
+        for (const p of segs)
+          for (let i = 2; i < p.length; i += 2) {
+            const ax = p[i - 2], ay = p[i - 1], bx = p[i], by = p[i + 1];
+            const t0 = acc / len; acc += Math.hypot(bx - ax, by - ay); const t1 = acc / len;
+            const quad = [[0, -1, t0], [0, 1, t0], [1, -1, t1], [0, 1, t0], [1, 1, t1], [1, -1, t1]];
+            for (const [end, side, t] of quad) v.push(ax, ay, bx, by, end, side, run, t);
+          }
+      }
+      gl.bindVertexArray(nerves.vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0);
+      gl.enableVertexAttribArray(1);
+      gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16);
+      gl.bindVertexArray(vao);
+      nerves.count = v.length / 8;
+      nerves.runs = nRuns;
+      nerves.total = (nRuns - 1) * STAGGER + DUR * 1.2;
+      if (reduced) nerves.clock = nerves.total;
+      request();
+    }).catch(() => {});
+  }
 
   // ---- State ------------------------------------------------------------
   const labels = [...root.querySelectorAll<HTMLElement>('[data-label]')].map(el => {
@@ -300,7 +341,6 @@ export async function initMapRoom(root: HTMLElement) {
     gl!.uniform1f(u.hachure, smooth(0.14, 0.36, p) * (1 - lift * 0.5));
     gl!.uniform1f(u.lakeFill, smooth(0.22, 0.4, p));
     gl!.uniform1f(u.trailDraw, smooth(0.66, 0.94, p));
-    gl!.uniform1f(u.runsShow, smooth(0.6, 0.75, p));
     gl!.uniform1f(u.dark, state.dark);
     gl!.uniform1f(u.headlamp, state.headlamp);
     gl!.uniform2f(u.pointer, state.pointer[0], state.pointer[1]);
@@ -310,6 +350,35 @@ export async function initMapRoom(root: HTMLElement) {
     gl!.clearColor(mix(0.953, 0.078, bg), mix(0.933, 0.075, bg), mix(0.894, 0.06, bg), 1);
     gl!.clear(gl!.COLOR_BUFFER_BIT | gl!.DEPTH_BUFFER_BIT);
     gl!.drawElements(gl!.TRIANGLES, mesh.idx.length, gl!.UNSIGNED_INT, 0);
+
+    // Nerves fire once the model has lifted; scrolling back up resets them
+    const show = smooth(0.6, 0.72, p);
+    if (show <= 0 && !reduced) { nerves.clock = 0; nerves.last = 0; }
+    if (nerves.count && show > 0) {
+      if (nerves.clock < nerves.total) {
+        if (nerves.last) nerves.clock = Math.min(nerves.total, nerves.clock + Math.min(0.1, (now - nerves.last) / 1000));
+        nerves.last = now;
+        animating = true;
+      }
+      const dpr = canvas.width / Math.max(w, 1);
+      gl!.useProgram(nprog);
+      gl!.uniformMatrix4fv(nu.viewProj, false, vp);
+      gl!.uniform1f(nu.lift, lift);
+      gl!.uniform2f(nu.res, canvas.width, canvas.height);
+      gl!.uniform1f(nu.width, 1.4 * dpr);
+      gl!.uniform1f(nu.clock, nerves.clock);
+      gl!.uniform1f(nu.show, show);
+      gl!.uniform1f(nu.dark, state.dark);
+      gl!.bindVertexArray(nerves.vao);
+      gl!.enable(gl!.BLEND);
+      gl!.blendFunc(gl!.SRC_ALPHA, gl!.ONE_MINUS_SRC_ALPHA);
+      gl!.depthMask(false);
+      gl!.drawArrays(gl!.TRIANGLES, 0, nerves.count);
+      gl!.depthMask(true);
+      gl!.disable(gl!.BLEND);
+      gl!.bindVertexArray(vao);
+      gl!.useProgram(prog);
+    }
 
     // Labels: project, fade in once the lake is in
     const labelAlpha = smooth(0.4, 0.52, p);

@@ -13,8 +13,9 @@ centre, so the cut ends don't trace a clean circle around the real place.
 Nothing about the zone is written anywhere.
 
 Writes:
-  public/terrain/zurich-runs.png  1024x1024 grey: how often a path was run
-  src/data/terrain.json           trail = latest Uetliberg ascent, runs = summary
+  public/terrain/zurich-runs.bin  every run's public stretches as lines, in run order
+  src/data/terrain.json           trail = latest Uetliberg ascent, runs = count only
+No dates, names or ids are written.
 """
 import json, math, os, random, sys
 import numpy as np
@@ -24,7 +25,6 @@ Z, X0, Y0, N = 13, 4288, 2867, 4
 PRIVACY_M = 600
 JUMP_M = 250          # GPS gap: don't draw a straight line across it
 UTO = (47.3497, 8.4914)
-RES = 1024
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 runs = json.load(open(sys.argv[1]))
@@ -76,17 +76,52 @@ def public_segments(run):
     return segs
 
 
-# ---- Worn paths raster ----------------------------------------------------
-acc = np.zeros((RES, RES), dtype=np.float32)
-for r in runs:
-    img = Image.new("L", (RES * 2, RES * 2), 0)
-    d = ImageDraw.Draw(img)
+# ---- Nerves: every run as a line, in order, no dates ---------------------
+def simplify(pts, tol):
+    """Ramer-Douglas-Peucker in metres (local equirectangular)."""
+    if len(pts) < 3: return pts
+    k = 111320 * math.cos(math.radians(pts[0][0]))
+    xy = [(p[1] * k, p[0] * 110540) for p in pts]
+    keep = [False] * len(pts); keep[0] = keep[-1] = True
+    stack = [(0, len(pts) - 1)]
+    while stack:
+        i, j = stack.pop()
+        (x1, y1), (x2, y2) = xy[i], xy[j]
+        L = math.hypot(x2 - x1, y2 - y1) or 1e-9
+        best, bi = 0, -1
+        for m in range(i + 1, j):
+            d = abs((x2 - x1) * (y1 - xy[m][1]) - (x1 - xy[m][0]) * (y2 - y1)) / L
+            if d > best: best, bi = d, m
+        if best > tol:
+            keep[bi] = True; stack += [(i, bi), (bi, j)]
+    return [p for p, k_ in zip(pts, keep) if k_]
+
+
+# Binary, little-endian uint16: nRuns, then per run: nSegs, then per segment
+# nPts and its points as u, v scaled to 0..65535. Runs in the order they were run.
+out = [0]
+n_runs = 0
+for r in sorted(runs, key=lambda r: r["start_date"]):
+    segs = []
     for seg in public_segments(r):
-        pts = [tuple(c * RES * 2 for c in to_uv(*p)) for p in seg]
-        d.line(pts, fill=255, width=3, joint="curve")
-    acc += np.asarray(img.resize((RES, RES), Image.LANCZOS), dtype=np.float32) / 255
-heat = np.clip(np.sqrt(acc / max(acc.max(), 1e-6)) * 255, 0, 255).astype(np.uint8)
-Image.fromarray(heat).save(os.path.join(root, "public/terrain/zurich-runs.png"), optimize=True)
+        uv, cur = [], []
+        for p in simplify(seg, 6):
+            u, v = to_uv(*p)
+            if 0 <= u <= 1 and 0 <= v <= 1: cur.append((u, v))
+            elif len(cur) > 1: uv.append(cur); cur = []
+            else: cur = []
+        if len(cur) > 1: uv.append(cur)
+        segs += uv
+    if not segs: continue
+    n_runs += 1
+    out.append(len(segs))
+    for seg in segs:
+        out.append(len(seg))
+        for u, v in seg: out += [round(u * 65535), round(v * 65535)]
+out[0] = n_runs
+np.array(out, dtype="<u2").tofile(os.path.join(root, "public/terrain/zurich-runs.bin"))
+old = os.path.join(root, "public/terrain/zurich-runs.png")
+if os.path.exists(old): os.remove(old)
 
 # ---- Home trail: the latest run that reaches Uto Kulm, ascent only ---------
 up = sorted((r for r in runs if r.get("reaches_uetliberg")), key=lambda r: r["start_date"], reverse=True)
@@ -115,17 +150,15 @@ if up:
         "points": out,
         "lengthMeters": round(cum[-1]),
         "source": "strava",
-        "date": r["start_date"],
         "runDistanceMeters": round(r["distance_m"]),
         "runGainMeters": round(r["elevation_gain_m"]),
         "gainMeters": round(r["elevation_gain_m"]),
     }
+# Only that the runs exist: no dates anywhere
 meta["runs"] = {
-    "count": len(runs),
-    "from": min(r["start_date"] for r in runs),
-    "to": max(r["start_date"] for r in runs),
+    "count": n_runs,
     "uetliberg": sum(1 for r in runs if r.get("reaches_uetliberg")),
 }
 json.dump(meta, open(meta_path, "w"), indent=2)
 print(json.dumps({k: v for k, v in meta.items() if k in ("runs",)}, indent=2),
-      "trail:", meta["trail"].get("date"), meta["trail"]["lengthMeters"], "m drawn")
+      "trail:", meta["trail"]["lengthMeters"], "m drawn")

@@ -26,7 +26,7 @@ Push to `main` triggers automatic GitHub Actions deploy.
 - **Content Collections** for blog (MDX) and projects (Markdown), schemas defined with Zod in `src/content.config.ts`
 - **Dark mode** via `html.dark` class, toggled by `ThemeToggle.astro`, persisted in `localStorage`
 - **Map Room hero** (`MapRoom.astro` + `src/scripts/map-room/`): raw WebGL2 relief of Zürich, drawn in stages as you scroll (contours → shading → hachures/lake → lift into a 3D model → trail). Renders only on change (0 fps at rest). Falls back to `public/terrain/poster.webp` without WebGL; static final state with `prefers-reduced-motion`
-- Terrain data: `public/terrain/zurich-dem.png` (heights in R/G, lake signed distance in B) + `src/data/terrain.json` (bounds, labels, trail, Strava summary). Strava worn paths: `public/terrain/zurich-runs.png`, privacy-trimmed; never commit raw runs
+- Terrain data: `public/terrain/zurich-dem.png` (heights in R/G, lake signed distance in B) + `src/data/terrain.json` (bounds, labels, trail, Strava summary). Strava runs: `public/terrain/zurich-runs.bin` (line geometry, privacy-trimmed, no dates), drawn as "nerves" that fire one after another at stage V; never commit raw runs
 - Fonts are self-hosted via `@fontsource` (Instrument Serif, Inter Variable, JetBrains Mono); tool libraries (pdf.js 3.11.174, ExcelJS 4.4.0, marked) are copied from `node_modules` to `public/vendor` by `scripts/copy-vendor.mjs`: no CDN
 
 ## Key Files

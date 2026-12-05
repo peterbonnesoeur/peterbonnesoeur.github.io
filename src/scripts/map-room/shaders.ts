@@ -39,8 +39,6 @@ in float vY;
 
 uniform sampler2D uHeight;   // normalised height
 uniform sampler2D uLake;     // R8: signed shore distance, 128 + 8 * texels
-uniform sampler2D uRuns;     // R8: how often each path was run (Strava)
-uniform float uRunsShow;
 uniform vec2 uTexel;         // 1 / resolution
 uniform float uMinH;         // metres
 uniform float uRangeH;       // metres
@@ -151,10 +149,6 @@ void main() {
   col = mix(col, contour, cont);
   col = mix(col, lakeInk, shore * uContours);
 
-  // Worn paths: every run on this sheet, darker where run more often
-  float worn = texture(uRuns, vUv).r;
-  col = mix(col, trail, smoothstep(0.01, 0.35, worn) * 0.8 * uRunsShow);
-
   // Trail: red dashes with a paper halo, inked progressively
   vec2 uvPx = vUv / max(fwidth(vUv), vec2(1e-6));            // uv in screen px
   float best = 1e9;
@@ -191,5 +185,72 @@ void main() {
   }
 
   outColor = vec4(col, 1.0);
+}
+`;
+
+// Nerves: every run as a thin line on the relief, fired one after another.
+// Each segment is a screen-space quad so the width holds at any distance.
+export const nerveVert = /* glsl */ `#version 300 es
+precision highp float;
+
+layout(location = 0) in vec4 aSeg;    // uv of A, uv of B
+layout(location = 1) in vec4 aInfo;   // end (0 = A, 1 = B), side (-1/1), run index, t along run at this end
+
+uniform sampler2D uHeight;
+uniform mat4 uViewProj;
+uniform float uLift;
+uniform float uRelief;
+uniform vec2 uResolution;
+uniform float uWidth;                  // device px
+
+out float vT;
+out float vRun;
+out float vSide;
+
+vec4 project(vec2 uv) {
+  float y = texture(uHeight, uv).r * uRelief * uLift + 0.006;
+  return uViewProj * vec4(uv.x * 2.0 - 1.0, y, uv.y * 2.0 - 1.0, 1.0);
+}
+
+void main() {
+  vec4 a = project(aSeg.xy);
+  vec4 b = project(aSeg.zw);
+  vec4 p = aInfo.x < 0.5 ? a : b;
+  vec2 sa = a.xy / a.w * uResolution, sb = b.xy / b.w * uResolution;
+  vec2 dir = normalize(sb - sa + vec2(1e-6));
+  vec2 nrm = vec2(-dir.y, dir.x);
+  p.xy += nrm * aInfo.y * uWidth / uResolution * p.w;
+  gl_Position = p;
+  vT = aInfo.w;
+  vRun = aInfo.z;
+  vSide = aInfo.y;
+}
+`;
+
+export const nerveFrag = /* glsl */ `#version 300 es
+precision highp float;
+
+in float vT;
+in float vRun;
+in float vSide;
+
+uniform float uClock;       // seconds since the nerves started
+uniform float uStagger;     // seconds between two runs
+uniform float uDur;         // seconds for one run to fire
+uniform float uShow;        // stage fade
+uniform float uDark;
+out vec4 outColor;
+
+void main() {
+  float head = (uClock - vRun * uStagger) / uDur;   // 0..1 along this run
+  if (vT > head) discard;
+  float behind = head - vT;
+  float spark = exp(-behind * 14.0) * step(head, 1.15);   // the impulse
+  float rest = mix(0.55, 0.6, uDark);                    // what stays once fired
+  float a = (rest + spark * (1.0 - rest)) * uShow;
+  a *= 1.0 - smoothstep(0.55, 1.0, abs(vSide));          // soft edges
+  vec3 ink = mix(vec3(0.70, 0.17, 0.13), vec3(0.98, 0.52, 0.30), uDark);
+  vec3 hot = mix(vec3(0.91, 0.36, 0.22), vec3(1.0, 0.86, 0.55), uDark);
+  outColor = vec4(mix(ink, hot, spark), a);
 }
 `;

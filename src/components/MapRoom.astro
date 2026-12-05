@@ -6,11 +6,10 @@
  */
 import terrain from '../data/terrain.json';
 
-const t = terrain.trail as typeof terrain.trail & { source?: string; date?: string; runDistanceMeters?: number };
-const runs = (terrain as { runs?: { count: number; from: string; uetliberg: number } }).runs;
-const fmtDate = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const t = terrain.trail as typeof terrain.trail & { source?: string; runDistanceMeters?: number };
+const runs = (terrain as { runs?: { count: number; uetliberg: number } }).runs;
 const trailText = t.source === 'strava' && runs
-  ? `Latest ascent of Uto Kulm, ${fmtDate(t.date!)}: ${((t.runDistanceMeters ?? 0) / 1000).toFixed(1)} km, +${t.gainMeters} m. In faint red, my last ${runs.count} runs since ${fmtDate(runs.from)} (${runs.uetliberg} up the Uetliberg), from Strava.`
+  ? `Up to Uto Kulm: ${((t.runDistanceMeters ?? 0) / 1000).toFixed(1)} km, +${t.gainMeters} m. The thin red lines firing one after another are my runs, from Strava.`
   : `HB → Uto Kulm. ${(t.lengthMeters / 1000).toFixed(1)} km, +${t.gainMeters} m. Most weeks.`;
 
 const markers = [
@@ -39,7 +38,7 @@ const labelText: Record<string, string> = Object.fromEntries(
   data-no-reveal
   data-terrain={JSON.stringify(terrain)}
   data-dem="/terrain/zurich-dem.png"
-  data-runs={runs ? '/terrain/zurich-runs.png' : undefined}
+  data-runs={runs ? '/terrain/zurich-runs.bin' : undefined}
 >
   <div data-scene class="sticky top-0 h-svh overflow-hidden bg-parchment dark:bg-night">
     <canvas data-map class="map-canvas absolute inset-0" aria-hidden="true"></canvas>
