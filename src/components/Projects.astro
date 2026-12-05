@@ -13,9 +13,9 @@ const filters = [
 ];
 ---
 
-<section id="projects" aria-labelledby="projects-title" class="max-w-6xl mx-auto px-6 py-24">
+<section id="projects" aria-labelledby="projects-title" class="sheet max-w-6xl mx-auto px-6 py-20">
   <TopoDivider />
-  <SectionSign waypoint="03" place="Summit Log" time="2 min" title="The summit register" lede="Things I've built, published and certified. Each entry signed on the way up." id="projects-title" />
+  <SectionSign waypoint="03" place="Summit Log" time="2 min" title="The summit register" lede="Things I've built, published and certified. Each one is a numbered gold pin on the ridge you just walked." id="projects-title" />
 
   <div class="flex flex-wrap gap-0 mb-8 border-b border-slate/70 dark:border-moonstone/40" role="group" aria-label="Filter entries">
     {filters.map((f, i) => (
@@ -32,7 +32,7 @@ const filters = [
 
   <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="projects-grid">
     {projects.map((p, i) => (
-      <div class:list={['project-item', { 'md:col-span-2': p.data.featured && i < 2 }]} data-category={p.data.category}>
+      <div class:list={['project-item', { 'md:col-span-2': p.data.featured && i < 2 }]} data-category={p.data.category} data-pin={i + 1}>
         <ProjectCard no={i + 1} {...p.data} featured={p.data.featured && i < 2} />
       </div>
     ))}

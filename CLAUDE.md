@@ -12,6 +12,7 @@ npm run build    # Build static site to dist/
 npm run preview  # Preview built site locally
 python3 scripts/build-terrain.py <tile_dir>   # rebuild the Zürich heightmap (rarely)
 python3 scripts/build-runs.py <runs.json>     # redraw Strava runs (see docs/strava.md)
+python3 scripts/build-route.py                # redraw the gold home route
 ```
 
 Before/after check for a release: `.claude/skills/before-after-release/` (SKILL.md + compare.mjs).
@@ -25,8 +26,10 @@ Push to `main` triggers automatic GitHub Actions deploy.
 - **Tailwind v4** loaded via `@tailwindcss/vite` Vite plugin, NOT PostCSS
 - **Content Collections** for blog (MDX) and projects (Markdown), schemas defined with Zod in `src/content.config.ts`
 - **Dark mode** via `html.dark` class, toggled by `ThemeToggle.astro`, persisted in `localStorage`
-- **Map Room hero** (`MapRoom.astro` + `src/scripts/map-room/`): raw WebGL2 relief of Zürich, drawn in stages as you scroll (contours → shading → hachures/lake → lift into a 3D model → trail). Renders only on change (0 fps at rest). Falls back to `public/terrain/poster.webp` without WebGL; static final state with `prefers-reduced-motion`
-- Terrain data: `public/terrain/zurich-dem.png` (heights in R/G, lake signed distance in B) + `src/data/terrain.json` (bounds, labels, trail, Strava summary). Strava runs: `public/terrain/zurich-runs.bin` (line geometry, privacy-trimmed, no dates), drawn as "nerves" that fire one after another at stage V; never commit raw runs
+- **Map Room journey** (`MapRoom.astro` + `src/scripts/map-room/`): raw WebGL2 relief of Zürich, fixed behind the whole homepage. The hero draws it in stages as you scroll (contours → shading → hachures/lake → lift into a 3D model → gold route); after that the camera flies between `[data-cam]` anchors on the page (`JourneyGap` stops, career pitches `wp:N`). Content sits on `.sheet` paper panels. Renders only on change (0 fps at rest). No WebGL → poster + `html.no-journey`; reduced motion → static
+- Overlays placed from the 3D projection: map labels, career flags, project pins (`[data-pin]` tiles), the climber, the leader line, and the trail index (built from `[data-stop]` anchors with ids)
+- Gold route: `terrain.json` `route` from `scripts/build-route.py` (hand-placed HB → Uto Kulm → Felsenegg, ridge snapped to the crest; not GPS). Tap the map: gold beads roll down the real slopes
+- Terrain data: `public/terrain/zurich-dem.png` (heights in R/G, lake signed distance in B) + `src/data/terrain.json` (bounds, labels, route, Strava summary). Strava runs: `public/terrain/zurich-runs.bin` (line geometry, privacy-trimmed, no dates), drawn as "nerves" that fire one after another; never commit raw runs
 - Fonts are self-hosted via `@fontsource` (Instrument Serif, Inter Variable, JetBrains Mono); tool libraries (pdf.js 3.11.174, ExcelJS 4.4.0, marked) are copied from `node_modules` to `public/vendor` by `scripts/copy-vendor.mjs`: no CDN
 
 ## Key Files
@@ -43,9 +46,10 @@ Push to `main` triggers automatic GitHub Actions deploy.
 ## Components
 
 Each homepage section is a standalone `.astro` component in `src/components/`:
-- `MapRoom.astro` — the hero (title cartouche, map labels, stage legend)
+- `MapRoom.astro` — the hero (title cartouche, stage legend) plus the fixed map layer and trail index
+- `JourneyGap.astro` — an open stretch between sheets where the map is the content (`cam`, `stop`)
 - `About.astro` — "Base Camp": photo card (click easter egg), facts
-- `ElevationTimeline.astro` — "The Ascent": career route profile + roadbook; reads `resume.json`, renders bold via local `renderBold()` helper
+- `ElevationTimeline.astro` — "The Ascent": one pitch per role (crux card tied to a flag on the slope), then "Roles in brief" (1–2 outcomes visible, rest behind "more"); reads `resume.json` (`crux`, `show`), bold via `renderBold()`
 - `Projects.astro` / `ProjectCard.astro` — "Summit register", filterable by `category` (aria-pressed tabs)
 - `Contact.astro` — "Gipfelbuch" summit book; the form opens a prefilled mailto
 - `SectionSign.astro` — yellow signpost section header; `TopoDivider.astro` — red-white-red trail blaze divider
@@ -99,7 +103,8 @@ Design rationale: `docs/revamp-assessment.md`. All tokens in `src/styles/global.
 - **Motion**: one curve, `var(--ease-trail)`; everything respects `prefers-reduced-motion`
 
 Conventions:
-- Every homepage section: `<TopoDivider />` then `<SectionSign waypoint place time title />`
+- Every homepage section: `<TopoDivider />` then `<SectionSign waypoint place time title />`, on a `.sheet`
+- Gold is for the route and what's on it (flags, pins, beads, card gilt); red stays the trail blaze
 - Section wrapper: `max-w-6xl mx-auto px-6 py-24`; sections get `aria-labelledby`
 - Card pattern: `bg-warm-white dark:bg-campfire border border-stone dark:border-campfire-border`
 - Uppercase tracked labels: `.eyebrow` utility

@@ -48,16 +48,12 @@ uniform float uContours;     // stage reveals, 0..1
 uniform float uShade;
 uniform float uHachure;
 uniform float uLakeFill;
-uniform float uTrailDraw;
 uniform float uDark;         // 0 paper, 1 night
 uniform float uHeadlamp;     // Konami trail mode
 uniform vec2 uPointer;       // screen 0..1
 uniform vec2 uResolution;
 uniform float uSunAz;        // radians
 
-uniform vec3 uTrail[24];     // u, v, cumulative metres
-uniform int uTrailN;
-uniform float uTrailLen;
 
 out vec4 outColor;
 
@@ -149,30 +145,6 @@ void main() {
   col = mix(col, contour, cont);
   col = mix(col, lakeInk, shore * uContours);
 
-  // Trail: red dashes with a paper halo, inked progressively
-  vec2 uvPx = vUv / max(fwidth(vUv), vec2(1e-6));            // uv in screen px
-  float best = 1e9;
-  float along_m = 0.0;
-  float drawn = uTrailDraw * uTrailLen;
-  for (int i = 0; i < 23; i++) {
-    if (i + 1 >= uTrailN) break;
-    vec3 a = uTrail[i];
-    vec3 b = uTrail[i + 1];
-    if (a.z > drawn) break;
-    vec2 pa = (vUv - a.xy) / fwidth(vUv);
-    vec2 ba = (b.xy - a.xy) / fwidth(vUv);
-    float tt = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
-    float segM = a.z + tt * (b.z - a.z);
-    if (segM > drawn) tt = (drawn - a.z) / max(b.z - a.z, 1e-3);
-    float d = length(pa - ba * tt);
-    if (d < best) { best = d; along_m = a.z + tt * (b.z - a.z); }
-  }
-  float halo = 1.0 - smoothstep(3.2, 4.4, best);
-  float line = 1.0 - smoothstep(1.4, 2.4, best);
-  float dashT = step(0.32, fract(along_m / 140.0));
-  col = mix(col, paper, halo * 0.7);
-  col = mix(col, trail, line * dashT);
-
   // Paper grain
   col += (hash(gl_FragCoord.xy) - 0.5) * 0.018;
 
@@ -252,5 +224,80 @@ void main() {
   vec3 ink = mix(vec3(0.70, 0.17, 0.13), vec3(0.98, 0.52, 0.30), uDark);
   vec3 hot = mix(vec3(0.91, 0.36, 0.22), vec3(1.0, 0.86, 0.55), uDark);
   outColor = vec4(mix(ink, hot, spark), a);
+}
+`;
+
+// The home route as gold leaf: flakes ~6 m long, each tilted its own way, so
+// the line glints as the light (pointer) and the camera move. Drawn twice:
+// a dark halo underneath, then the leaf.
+export const goldFrag = /* glsl */ `#version 300 es
+precision highp float;
+
+in float vT;
+in float vRun;
+in float vSide;
+
+uniform float uDraw;        // 0..1 of the route drawn
+uniform float uLen;         // metres
+uniform float uGlint;       // light phase
+uniform float uHalo;        // 1 = halo pass
+uniform float uDark;
+out vec4 outColor;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
+void main() {
+  if (vT > uDraw) discard;
+  float edge = abs(vSide);
+  if (uHalo > 0.5) {
+    vec3 c = mix(vec3(0.97, 0.94, 0.87), vec3(0.03, 0.03, 0.02), uDark);
+    outColor = vec4(c, (1.0 - smoothstep(0.55, 1.0, edge)) * 0.8);
+    return;
+  }
+  float m = vT * uLen;
+  float flake = floor(m / 6.0);
+  float tilt = hash(vec2(flake, step(0.0, vSide))) * 6.2832;
+  float spec = pow(max(0.0, cos(tilt + uGlint)), 24.0);
+  float sheen = pow(max(0.0, cos(tilt * 0.5 + uGlint * 0.7 + 1.3)), 6.0);
+  vec3 deep = vec3(0.47, 0.30, 0.07), mid = vec3(0.80, 0.58, 0.20), hi = vec3(1.0, 0.93, 0.66);
+  vec3 col = mix(deep, mid, 0.45 + 0.4 * (1.0 - edge) + 0.15 * sheen);
+  col = mix(col, hi, spec);
+  outColor = vec4(col, 1.0 - smoothstep(0.62, 1.0, edge));
+}
+`;
+
+// Gold beads that roll down the real slopes (gravity on the heightmap)
+export const beadVert = /* glsl */ `#version 300 es
+precision highp float;
+layout(location = 0) in vec3 aBead;   // u, v, seed
+uniform sampler2D uHeight;
+uniform mat4 uViewProj;
+uniform float uLift;
+uniform float uRelief;
+uniform float uSize;
+out float vSeed;
+void main() {
+  float y = texture(uHeight, aBead.xy).r * uRelief * uLift + 0.008;
+  gl_Position = uViewProj * vec4(aBead.x * 2.0 - 1.0, y, aBead.y * 2.0 - 1.0, 1.0);
+  gl_PointSize = uSize * (0.8 + 0.4 * aBead.z) / gl_Position.w;
+  vSeed = aBead.z;
+}
+`;
+
+export const beadFrag = /* glsl */ `#version 300 es
+precision highp float;
+in float vSeed;
+uniform float uGlint;
+out vec4 outColor;
+void main() {
+  vec2 d = gl_PointCoord * 2.0 - 1.0;
+  float r2 = dot(d, d);
+  if (r2 > 1.0) discard;
+  vec3 n = vec3(d.x, -d.y, sqrt(1.0 - r2));
+  vec3 l = normalize(vec3(cos(uGlint) * 0.6, 0.7, 0.6));
+  float diff = max(0.0, dot(n, l));
+  float spec = pow(max(0.0, dot(reflect(-l, n), vec3(0.0, 0.0, 1.0))), 28.0);
+  vec3 col = mix(vec3(0.42, 0.27, 0.06), vec3(0.86, 0.64, 0.24), diff) + spec * vec3(1.0, 0.95, 0.75);
+  outColor = vec4(col, smoothstep(1.0, 0.8, r2));
 }
 `;

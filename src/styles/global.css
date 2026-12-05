@@ -146,3 +146,19 @@ html.dark ::-webkit-scrollbar-thumb { background: var(--color-campfire-border); 
   }
   html.js .reveal { opacity: 1; transform: none; }
 }
+
+/* ---- The journey: content on paper sheets over the fixed Map Room ---- */
+body:has(.map-fixed) #main > :not(#hero),
+body:has(.map-fixed) footer { position: relative; z-index: 1; }
+.sheet {
+  background: color-mix(in srgb, var(--color-parchment) 96%, transparent);
+  border: 1px solid var(--color-stone);
+  box-shadow: 0 40px 80px -50px rgb(43 38 32 / .55);
+  backdrop-filter: blur(6px);
+}
+html.dark .sheet {
+  background: color-mix(in srgb, var(--color-night) 95%, transparent);
+  border-color: var(--color-campfire-border);
+  box-shadow: 0 40px 80px -40px rgb(0 0 0 / .9);
+}
+@media (min-width: 1200px) { .sheet { border-radius: 2px; } }

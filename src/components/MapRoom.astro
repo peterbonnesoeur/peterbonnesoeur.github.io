@@ -6,11 +6,11 @@
  */
 import terrain from '../data/terrain.json';
 
-const t = terrain.trail as typeof terrain.trail & { source?: string; runDistanceMeters?: number };
+const route = terrain.route;
 const runs = (terrain as { runs?: { count: number; uetliberg: number } }).runs;
-const trailText = t.source === 'strava' && runs
-  ? `Up to Uto Kulm: ${((t.runDistanceMeters ?? 0) / 1000).toFixed(1)} km, +${t.gainMeters} m. The thin red lines firing one after another are my runs, from Strava.`
-  : `HB → Uto Kulm. ${(t.lengthMeters / 1000).toFixed(1)} km, +${t.gainMeters} m. Most weeks.`;
+const trailText = `HB → Uto Kulm → Felsenegg, in gold: ${(route.lengthMeters / 1000).toFixed(1)} km, +${route.gainMeters} m. Scroll on and walk it.${runs ? ' The thin red lines firing one after another are my runs, from Strava.' : ''}`;
+// the trail object (Strava ascent) is not sent to the page: the route replaces it
+const { trail: _trail, ...pageTerrain } = terrain as typeof terrain & { trail?: unknown };
 
 const markers = [
   { stat: 'Led a DS team', label: 'acquired by Similarweb' },
@@ -36,12 +36,28 @@ const labelText: Record<string, string> = Object.fromEntries(
   id="hero"
   class="map-room relative"
   data-no-reveal
-  data-terrain={JSON.stringify(terrain)}
+  data-terrain={JSON.stringify(pageTerrain)}
   data-dem="/terrain/zurich-dem.png"
   data-runs={runs ? '/terrain/zurich-runs.bin' : undefined}
 >
-  <div data-scene class="sticky top-0 h-svh overflow-hidden bg-parchment dark:bg-night">
-    <canvas data-map class="map-canvas absolute inset-0" aria-hidden="true"></canvas>
+  <!-- The map stays behind the whole homepage; the page walks across it -->
+  <div class="map-fixed" aria-hidden="true">
+    <canvas data-map class="map-canvas absolute inset-0"></canvas>
+    <div class="map-labels absolute inset-0 pointer-events-none">
+      {terrain.labels.map(l => (
+        <span data-label={l.id} class:list={['map-label', `map-label--${l.kind}`]}>
+          {l.kind === 'summit' && <span class="text-[9px] mr-1">▲</span>}
+          {labelText[l.id]}
+        </span>
+      ))}
+    </div>
+    <svg data-leader class="absolute inset-0 w-full h-full pointer-events-none"><line x1="0" y1="0" x2="0" y2="0" /></svg>
+    <div data-marks class="absolute inset-0 pointer-events-none"></div>
+  </div>
+
+  <nav class="trail-index" aria-label="Trail index: jump to a stop"><ol data-trail-index></ol></nav>
+
+  <div data-scene class="map-scene sticky top-0 h-svh overflow-hidden pointer-events-none">
 
     <img
       src="/terrain/poster.webp"
@@ -50,16 +66,6 @@ const labelText: Record<string, string> = Object.fromEntries(
       loading="lazy"
       decoding="async"
     />
-
-    <!-- Map lettering, positioned by the renderer -->
-    <div class="map-labels absolute inset-0 pointer-events-none" aria-hidden="true">
-      {terrain.labels.map(l => (
-        <span data-label={l.id} class:list={['map-label', `map-label--${l.kind}`]}>
-          {l.kind === 'summit' && <span class="text-[9px] mr-1">▲</span>}
-          {labelText[l.id]}
-        </span>
-      ))}
-    </div>
 
     <!-- Title cartouche -->
     <div class="relative z-10 h-full max-w-6xl mx-auto px-6 flex flex-col justify-center pointer-events-none">
@@ -110,11 +116,77 @@ const labelText: Record<string, string> = Object.fromEntries(
 
 <style>
   .map-room { height: 380svh; }
+  .map-fixed { position: fixed; inset: 0; z-index: 0; }
+  .map-scene { z-index: 1; }
+  .map-scene :global(.map-legend), .map-scene :global(.cartouche) { pointer-events: auto; }
+  :global(html.no-journey) .map-fixed { position: absolute; height: 100svh; }
+  :global(html.no-journey) .trail-index { display: none; }
+
+  /* Career flags, project pins and the climber, placed by the renderer */
+  .map-fixed :global(.map-flag), .map-fixed :global(.map-pin), .map-fixed :global(.map-climber) {
+    position: absolute; left: 0; top: 0; opacity: 0; will-change: transform; transition: opacity .3s;
+  }
+  .map-fixed :global(.map-flag) {
+    translate: 0 -100%; padding: 0 0 22px 0; border-left: 1.5px solid var(--color-slate);
+  }
+  .map-fixed :global(.map-flag b) {
+    display: block; font: 500 10px/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap;
+    padding: 5px 10px 5px 8px; color: #241C10;
+    background: linear-gradient(100deg, #9A6B1F, #E7C46A 38%, #FFF1C2 50%, #D6A445 62%, #8C5E17);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%);
+  }
+  .map-fixed :global(.map-flag[data-active] b) { box-shadow: 0 0 0 1px #FFF1C2; }
+  :global(html.dark) .map-fixed :global(.map-flag) { border-color: var(--color-moonstone); }
+  .map-fixed :global(.map-pin) { translate: -50% -100%; }
+  .map-fixed :global(.map-pin span) {
+    display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50% 50% 50% 0; rotate: -45deg;
+    background: radial-gradient(circle at 30% 30%, #FFF1C2, #D6A445 45%, #7A5114);
+    box-shadow: 0 2px 6px rgb(0 0 0 / .35); transition: scale .3s var(--ease-trail);
+    font: 600 10px/1 var(--font-mono); color: #241C10;
+  }
+  .map-fixed :global(.map-pin span) { text-indent: 0; }
+  .map-fixed :global(.map-pin[data-hot] span) { scale: 1.5; }
+  .map-fixed :global(.map-climber) {
+    width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #FFF6D6, #E2B24E 50%, #7A5114);
+    box-shadow: 0 0 0 3px rgb(255 241 194 / .45), 0 0 18px 4px rgb(226 178 78 / .6);
+  }
+  [data-leader] line { stroke: var(--color-slate); stroke-width: 1; stroke-dasharray: 3 4; opacity: 0; }
+  :global(html.dark) [data-leader] line { stroke: var(--color-moonstone); }
+
+  /* Trail index: every stop, one click away */
+  .trail-index {
+    position: fixed; z-index: 40; right: 14px; top: 50%; translate: 0 -50%;
+    opacity: 0; pointer-events: none; transition: opacity .4s var(--ease-trail);
+  }
+  .trail-index[data-show] { opacity: 1; pointer-events: auto; }
+  .trail-index ol { display: flex; flex-direction: column; gap: 2px; position: relative; }
+  .trail-index ol::before { content: ''; position: absolute; right: 6px; top: 8px; bottom: 8px; border-right: 1.5px dashed var(--color-pencil); }
+  .trail-index :global(a) { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 4px 0; text-decoration: none; }
+  .trail-index :global(.ti-dot) { order: 2; width: 13px; height: 13px; rotate: 45deg; background: var(--color-parchment); border: 1.5px solid var(--color-graphite); transition: background .3s, scale .3s; position: relative; }
+  .trail-index :global(.ti-label) {
+    font: 500 10px/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--color-slate);
+    background: color-mix(in srgb, var(--color-parchment) 92%, transparent); padding: 4px 6px;
+    opacity: 0; translate: 6px 0; transition: opacity .25s, translate .25s var(--ease-trail);
+  }
+  .trail-index:hover :global(.ti-label), .trail-index :global(a:focus-visible .ti-label), .trail-index :global(a[data-here] .ti-label) { opacity: 1; translate: 0 0; }
+  .trail-index :global(a[data-here] .ti-dot) { background: linear-gradient(135deg, #FFF1C2, #D6A445 50%, #7A5114); border-color: #7A5114; scale: 1.25; }
+  :global(html.dark) .trail-index :global(.ti-dot) { background: var(--color-night); border-color: var(--color-dim); }
+  :global(html.dark) .trail-index :global(.ti-label) { color: var(--color-moonstone); background: color-mix(in srgb, var(--color-night) 90%, transparent); }
+  @media (max-width: 767px) {
+    .trail-index { right: auto; left: 50%; top: auto; bottom: 10px; translate: -50% 0; }
+    .trail-index ol { flex-direction: row; gap: 9px; padding: 8px 12px; background: color-mix(in srgb, var(--color-parchment) 92%, transparent); border: 1px solid var(--color-stone); }
+    :global(html.dark) .trail-index ol { background: color-mix(in srgb, var(--color-night) 92%, transparent); border-color: var(--color-campfire-border); }
+    .trail-index ol::before { display: none; }
+    .trail-index :global(.ti-label) { display: none; }
+    .trail-index :global(a) { padding: 0; }
+  }
   .map-canvas { opacity: 0; transition: opacity 1s var(--ease-trail); }
   .map-room:global(.ready) .map-canvas { opacity: 1; }
   .map-fallback { display: none; }
   .map-room:global(.no-webgl) .map-fallback { display: block; }
   .map-room:global(.no-webgl) .map-canvas,
+  .map-room:global(.no-webgl) .map-fixed,
   .map-room:global(.no-webgl) .map-labels,
   .map-room:global(.no-webgl) .map-legend { display: none; }
   .map-room:global(.no-webgl) { height: 100svh; }

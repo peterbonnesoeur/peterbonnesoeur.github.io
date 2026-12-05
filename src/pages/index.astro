@@ -7,14 +7,21 @@ import Projects from '../components/Projects.astro';
 import Contact from '../components/Contact.astro';
 import Terminal from '../components/Terminal.astro';
 import KonamiEgg from '../components/KonamiEgg.astro';
+import JourneyGap from '../components/JourneyGap.astro';
+import terrain from '../data/terrain.json';
+const km = (terrain.route.lengthMeters / 1000).toFixed(1);
 ---
 
 <BaseLayout>
   <MapRoom />
+  <JourneyGap cam="hb" id="basecamp" stop="Base camp" place="Zürich HB" alt="408 m" note="Base camp. Every walk starts at the station." />
   <About />
   <ElevationTimeline />
+  <JourneyGap cam="ridge" id="ridge" stop="Projects" place="The ridge" alt="Planetenweg" note="Along the ridge: one find per stop." />
   <Projects />
+  <JourneyGap cam="felsenegg" id="felsenegg" stop="Contact" place="Felsenegg" alt="804 m" note="End of the ridge. Sign the book." />
   <Contact />
+  <JourneyGap cam="sheet" place="Sheet 1091" alt={`${km} km`} note="The whole walk, from above. Tap the map: gravity does the rest." />
   <Terminal />
   <KonamiEgg />
 </BaseLayout>
