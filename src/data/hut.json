@@ -177,11 +177,15 @@
       "author": "Caroline Criado Perez",
       "year": null,
       "status": "read",
-      "grade": "?",
+      "grade": "C",
       "spine": "ridge",
-      "hook": "",
-      "take": "",
-      "stuck": [],
+      "hook": "Missing data is a decision. The default human never was.",
+      "take": "The idea stays with me even if the book stays at the bottom: whatever the data leaves out, the model leaves out. It is in how I think about training data, about who sits in an eval set, and about the 'default user' a product quietly designs for.",
+      "stuck": [
+        "The default human is a man",
+        "Gaps in data become harm",
+        "Not collecting the data is a choice"
+      ],
       "essays": []
     }
   ]
