@@ -1,7 +1,7 @@
 ---
 title: "Face Mask Detection"
 description: "Multi-camera face mask detection with built-in anonymity features."
-image: "/assets/img/projects/facemask.gif"
+imageUrl: "/assets/img/projects/facemask.webp"
 github: "https://github.com/peterbonnesoeur/COVID19-FaceMaskDetector"
 tags: ["Computer Vision", "COVID-19", "Python"]
 category: "project"

@@ -1,35 +1,46 @@
 ---
+// The essay archive: everything I've written, newest first. Substack essays open on
+// Substack (src/data/substack.json, refreshed weekly); posts written here open here.
+// The URL stays /blog/ so old links keep working; the nav points to the reading hut.
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import BlogCard from '../../components/BlogCard.astro';
 import TopoDivider from '../../components/TopoDivider.astro';
+import SectionSign from '../../components/SectionSign.astro';
+import substack from '../../data/substack.json';
 
-const posts = (await getCollection('blog'))
+const local = (await getCollection('blog'))
   .filter(post => !post.data.draft)
-  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+  .map(post => ({ title: post.data.title, subtitle: post.data.description, date: post.data.date.toISOString().slice(0, 10), href: `/blog/${post.id.replace(/\.mdx?$/, '')}/`, ext: false, minutes: 0 }));
+const remote = substack.posts.map(p => ({ title: p.title, subtitle: p.subtitle, date: p.date, href: p.url, ext: true, minutes: p.minutes }));
+const all = [...remote, ...local].sort((a, b) => b.date.localeCompare(a.date));
+const fmt = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 ---
 
-<BaseLayout title="Blog | Maxime Bonnesoeur" currentPath="/blog">
+<BaseLayout title="Essays | Maxime Bonnesoeur" description="Essays by Maxime Bonnesoeur on AI, alignment, engineering work and people." currentPath="/blog">
   <div class="max-w-4xl mx-auto px-6 py-24">
-    <h1 class="text-4xl md:text-5xl font-heading text-slate dark:text-moonstone mb-4">Blog</h1>
-    <p class="text-graphite dark:text-dim mb-12">Thoughts on ML, engineering, trail running, and things in between.</p>
-
     <TopoDivider />
+    <SectionSign waypoint="R" place="Reading hut" time={`${all.length} essays`} title="Essays"
+      lede="What the books started, finished at the desk in the hut. On AI, alignment, engineering work and people. Most of them live on Substack." />
 
-    {posts.length === 0 ? (
-      <p class="text-graphite dark:text-dim text-center py-12">No posts yet. Stay tuned!</p>
-    ) : (
-      <div class="grid gap-6">
-        {posts.map(post => (
-          <BlogCard
-            title={post.data.title}
-            description={post.data.description}
-            date={post.data.date}
-            tags={post.data.tags}
-            slug={post.id.replace(/\.mdx?$/, '')}
-          />
-        ))}
-      </div>
-    )}
+    <ol class="border-t border-slate/70 dark:border-moonstone/40">
+      {all.map(e => (
+        <li class="border-b border-stone dark:border-campfire-border">
+          <a href={e.href} target={e.ext ? '_blank' : undefined} rel={e.ext ? 'noopener' : undefined}
+            class="group grid sm:grid-cols-[150px_1fr_auto] gap-x-6 gap-y-1 py-5 items-baseline hover:bg-signal/10 transition-colors">
+            <span class="font-mono text-[12px] text-graphite dark:text-dim">{fmt(e.date)}{e.minutes ? ` · ${e.minutes} min` : ''}</span>
+            <span>
+              <span class="block font-heading text-2xl text-slate dark:text-moonstone group-hover:text-trail-orange dark:group-hover:text-trail-orange-dark transition-colors">{e.title}</span>
+              {e.subtitle && <span class="block mt-1 text-[15px] text-graphite dark:text-dim">{e.subtitle}</span>}
+            </span>
+            <span class="font-mono text-[11px] uppercase tracking-[0.12em] text-graphite dark:text-dim">{e.ext ? 'Substack ↗' : 'On this site'}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+
+    <p class="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-[15px]">
+      <a href="/#hut" class="text-trail-orange dark:text-trail-orange-dark underline underline-offset-4">Back to the reading hut</a>
+      <a href={`${substack.publication}/subscribe`} target="_blank" rel="noopener" class="text-trail-orange dark:text-trail-orange-dark underline underline-offset-4">Get the next essay by email ↗</a>
+    </p>
   </div>
 </BaseLayout>

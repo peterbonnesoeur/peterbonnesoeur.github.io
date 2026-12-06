@@ -1,22 +1,54 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Hero from '../components/Hero.astro';
+import MapRoom from '../components/MapRoom.astro';
 import About from '../components/About.astro';
-import FeaturedWork from '../components/FeaturedWork.astro';
 import ElevationTimeline from '../components/ElevationTimeline.astro';
 import Projects from '../components/Projects.astro';
 import Contact from '../components/Contact.astro';
+import ReadingHut from '../components/ReadingHut.astro';
 import Terminal from '../components/Terminal.astro';
 import KonamiEgg from '../components/KonamiEgg.astro';
+import resume from '../data/resume.json';
+
+// After the hero the map docks beside the text (a strip above it on phones) and follows
+// the [data-cam] stops below: base camp, the career climb, the ridge, the reading hut, Felsenegg.
+
+const site = 'https://www.maximebonnesoeur.com/';
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Person',
+      '@id': `${site}#me`,
+      name: 'Maxime Bonnesoeur',
+      url: site,
+      image: `${site}og.jpg`,
+      jobTitle: resume.experience[0].title,
+      worksFor: { '@type': 'Organization', name: 'Google Cloud', url: 'https://cloud.google.com/' },
+      alumniOf: { '@type': 'CollegeOrUniversity', name: 'EPFL', url: 'https://www.epfl.ch/' },
+      address: { '@type': 'PostalAddress', addressLocality: 'Zürich', addressCountry: 'CH' },
+      knowsAbout: ['Agentic AI', 'Large language models', 'Machine learning engineering', 'MLOps', 'Computer vision', 'Robotics'],
+      sameAs: [
+        'https://www.linkedin.com/in/maxime-bonnesoeur/',
+        'https://github.com/peterbonnesoeur',
+        'https://huggingface.co/peterbonnesoeur',
+        'https://kaggle.com/peterbonnesoeur',
+        'https://maximebonnesoeur.substack.com',
+        'https://substack.com/@maximebonnesoeur',
+      ],
+    },
+    { '@type': 'WebSite', '@id': `${site}#site`, url: site, name: 'Maxime Bonnesoeur', publisher: { '@id': `${site}#me` }, inLanguage: 'en' },
+  ],
+};
 ---
 
-<BaseLayout>
-  <Hero />
-  <About />
-  <FeaturedWork />
+<BaseLayout jsonLd={jsonLd}>
+  <MapRoom />
+  <div id="basecamp" data-cam="hb" data-stop="Base camp"><About /></div>
   <ElevationTimeline />
-  <Projects />
-  <Contact />
+  <div id="ridge" data-cam="ridge" data-stop="Projects"><Projects /></div>
+  <div id="hut" data-cam="hut" data-stop="Reading hut" data-dusk><ReadingHut /></div>
+  <div id="felsenegg" data-cam="felsenegg" data-stop="Contact"><Contact /></div>
   <Terminal />
   <KonamiEgg />
 </BaseLayout>

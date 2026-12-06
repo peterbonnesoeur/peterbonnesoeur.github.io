@@ -1,4 +1,8 @@
 ---
+import '@fontsource-variable/inter';
+import '@fontsource/instrument-serif/400.css';
+import '@fontsource/instrument-serif/400-italic.css';
+import '@fontsource/jetbrains-mono/400.css';
 import '../styles/global.css';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
@@ -7,45 +11,68 @@ interface Props {
   title?: string;
   description?: string;
   currentPath?: string;
+  /** Keep the page out of search engines (the family tools). */
+  noindex?: boolean;
+  /** Page language (the family tools are in French). */
+  lang?: string;
+  /** Social preview image, absolute path on the site. */
+  image?: string;
+  /** Structured data (schema.org) for this page. */
+  jsonLd?: Record<string, unknown>;
 }
 
 const {
-  title = "Maxime Bonnesoeur | AI Engineer & Systems Architect",
-  description = "Lead AI Engineer from Zürich. Building end-to-end AI infrastructure, agentic systems, and LLM pipelines.",
+  title = "Maxime Bonnesoeur | Forward Deployed AI Engineer, Zürich",
+  description = "Forward Deployed Engineer at Google Cloud in Zürich. Agentic AI, LLM pipelines and the infrastructure to run them in regulated industries.",
   currentPath = Astro.url.pathname,
+  noindex = false,
+  lang = 'en',
+  image = '/og.jpg',
+  jsonLd,
 } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const ogImage = new URL(image, Astro.site).href;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="google-site-verification" content="8C8gZ-CA-brvYxCJw3vDHvM5DDSMJ80V5VGK88Xn2tY" />
     <meta name="description" content={description} />
     <meta name="author" content="Maxime Bonnesoeur" />
+    {noindex ? <meta name="robots" content="noindex, nofollow" /> : <meta name="robots" content="index, follow, max-image-preview:large" />}
+    <link rel="canonical" href={canonical} />
+    <link rel="sitemap" href="/sitemap.xml" />
+    <meta name="theme-color" content="#F3EEE4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14130F" media="(prefers-color-scheme: dark)" />
 
-    <!-- Open Graph -->
+    <!-- Open Graph / social previews -->
+    <meta property="og:site_name" content="Maxime Bonnesoeur" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content={Astro.url.href} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={lang === 'fr' ? 'fr_CH' : 'en_GB'} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Relief map of Zürich and the Uetliberg, with the name Maxime Bonnesoeur" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
 
     <title>{title}</title>
 
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/favicon.svg" />
 
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap"
-      rel="stylesheet"
-    />
-
     <!-- Inline dark mode script to prevent FOUC -->
     <script is:inline>
+      document.documentElement.classList.add('js');
       (function() {
         const stored = localStorage.getItem('theme');
         if (stored === 'dark' || (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
@@ -55,8 +82,9 @@ const {
     </script>
   </head>
   <body class="min-h-screen bg-parchment dark:bg-night text-slate dark:text-moonstone antialiased">
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-3 focus:py-2 focus:bg-parchment focus:text-slate">Skip to content</a>
     <Nav currentPath={currentPath} />
-    <main class="pt-20">
+    <main id="main" class:list={[{ 'pt-20': currentPath !== '/' }]}>
       <slot />
     </main>
     <Footer />
@@ -70,7 +98,7 @@ const {
           }
         });
       }, { threshold: 0.1 });
-      document.querySelectorAll('section').forEach(el => {
+      document.querySelectorAll('section:not([data-no-reveal])').forEach(el => {
         el.classList.add('reveal');
         observer.observe(el);
       });

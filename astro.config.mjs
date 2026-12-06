@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import mdx from '@astrojs/mdx';
 
 export default defineConfig({
-  site: 'https://www.maximebonnesoeur.ovh',
+  site: 'https://www.maximebonnesoeur.com',
   output: 'static',
   vite: {
     plugins: [tailwindcss()],

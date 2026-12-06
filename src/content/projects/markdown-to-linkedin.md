@@ -1,7 +1,7 @@
 ---
 title: "Markdown to LinkedIn"
 description: "Convert markdown to LinkedIn-formatted text with bold/italic Unicode magic."
-image: "/assets/img/projects/markdown_to_linkedin.png"
+image: "../../assets/projects/markdown_to_linkedin.png"
 url: "/tools/markdown-to-linkedin"
 tags: ["Tool", "Web", "JavaScript"]
 category: "project"

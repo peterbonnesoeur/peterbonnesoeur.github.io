@@ -1,0 +1,64 @@
+name: Substack refresh
+
+# Once a week (Saturday morning, after the Friday post), or by hand from the Actions tab.
+# Early stopping: the fetch asks Substack for the newest posts only and stops when they
+# match src/data/substack.json. Then nothing else runs: no install, no commit, no deploy.
+on:
+  schedule:
+    - cron: '17 6 * * 6'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Rewrite the list even if nothing looks new'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # commit the refreshed list
+  actions: write    # start the deploy (a push made with GITHUB_TOKEN does not trigger it)
+
+concurrency:
+  group: substack
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # no npm install: the script only needs Node's own fetch
+      - name: Fetch the post list
+        id: fetch
+        run: node scripts/fetch-substack.mjs ${{ inputs.force && '--force' || '' }}
+
+      - name: Nothing new, stop here
+        if: steps.fetch.outputs.changed != 'true'
+        run: echo "No new or edited post on Substack. Skipping commit and deploy." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit the new list
+        if: steps.fetch.outputs.changed == 'true'
+        env:
+          NEWEST: ${{ steps.fetch.outputs.newest }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add src/data/substack.json
+          git diff --cached --quiet && { echo "No diff after all"; exit 0; }
+          git commit -m "Substack: $NEWEST"
+          git push
+          echo "committed=true" >> "$GITHUB_ENV"
+
+      - name: Deploy
+        if: env.committed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEWEST: ${{ steps.fetch.outputs.newest }}
+        run: |
+          gh workflow run deploy.yml --ref "$GITHUB_REF_NAME"
+          echo "New post: $NEWEST. Deploy started." >> "$GITHUB_STEP_SUMMARY"

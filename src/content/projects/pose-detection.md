@@ -1,7 +1,7 @@
 ---
 title: "Pose Detection App"
 description: "Real-time human pose detection hosted on Hugging Face Spaces."
-image: "/assets/img/projects/basketball.png"
+image: "../../assets/projects/basketball.png"
 url: "https://huggingface.co/spaces/peterbonnesoeur/pose_demo"
 github: "https://github.com/peterbonnesoeur"
 tags: ["Computer Vision", "Hugging Face", "Demo"]

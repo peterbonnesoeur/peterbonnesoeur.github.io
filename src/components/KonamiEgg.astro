@@ -8,7 +8,7 @@
 
   const renames = {
     'About': 'Base Camp',
-    'Work': 'The Ascent',
+    'Experience': 'The Ascent',
     'Projects': 'Summit Log',
     'Blog': 'Trail Journal',
     'Tools': 'Gear Shed',
@@ -18,9 +18,11 @@
   function activateTrailMode() {
     trailMode = true;
     document.body.classList.add('trail-mode');
+    // The Map Room switches to night, lit by a headlamp that follows the pointer
+    window.dispatchEvent(new CustomEvent('trailmode'));
 
     // Rename nav links
-    document.querySelectorAll('nav a').forEach(link => {
+    document.querySelectorAll('#main-nav a, #mobile-menu [data-nav-label]').forEach(link => {
       const text = link.textContent?.trim() || '';
       if (renames[text]) link.textContent = renames[text];
     });

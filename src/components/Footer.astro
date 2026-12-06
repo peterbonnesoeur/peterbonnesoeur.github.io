@@ -4,7 +4,13 @@ const year = new Date().getFullYear();
 
 <footer class="border-t border-stone dark:border-campfire-border py-12 mt-24">
   <div class="max-w-6xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-6 text-sm text-graphite dark:text-dim">
-    <p>&copy; {year} Maxime Bonnesoeur. Made with Astro &amp; caffeine.</p>
+    <div class="space-y-1">
+      <p>&copy; {year} Maxime Bonnesoeur. Made with Astro &amp; caffeine.
+        <!-- Hidden summit marker #5 -->
+        <span class="summit-marker text-[7px] text-stone dark:text-campfire-border align-middle ml-1" data-summit="5" title="&#9650;">&#9650;</span>
+      </p>
+      <p class="text-[11px] text-graphite/80 dark:text-dim/80">Relief: AWS Terrain Tiles (Mapzen, SRTM and others), open data.</p>
+    </div>
     <div class="flex items-center gap-6">
       <a href="https://github.com/peterbonnesoeur" target="_blank" rel="noopener" class="hover:text-trail-orange dark:hover:text-trail-orange-dark transition-colors" aria-label="GitHub">
         <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
@@ -15,11 +21,12 @@ const year = new Date().getFullYear();
       <a href="https://huggingface.co/peterbonnesoeur" target="_blank" rel="noopener" class="hover:text-trail-orange dark:hover:text-trail-orange-dark transition-colors" aria-label="Hugging Face">
         <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 32 32"><path d="M16 0C7.163 0 0 7.163 0 16s7.163 16 16 16 16-7.163 16-16S24.837 0 16 0zm-3.5 24c-1.933 0-3.5-1.567-3.5-3.5S10.567 17 12.5 17s3.5 1.567 3.5 3.5S14.433 24 12.5 24zm7 0c-1.933 0-3.5-1.567-3.5-3.5s1.567-3.5 3.5-3.5 3.5 1.567 3.5 3.5-1.567 3.5-3.5 3.5z"/></svg>
       </a>
+      <a href="https://maximebonnesoeur.substack.com" target="_blank" rel="noopener me" class="hover:text-trail-orange dark:hover:text-trail-orange-dark transition-colors" aria-label="Substack">
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M22.539 8.242H1.46V5.406h21.08v2.836zM1.46 10.812V24L12 18.11 22.54 24V10.812H1.46zM22.54 0H1.46v2.836h21.08V0z"/></svg>
+      </a>
       <a href="https://kaggle.com/peterbonnesoeur" target="_blank" rel="noopener" class="hover:text-trail-orange dark:hover:text-trail-orange-dark transition-colors" aria-label="Kaggle">
         <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M18.825 23.859a.576.576 0 01-.412-.172l-6.835-7.078-1.054 1.078 5.271 5.994a.577.577 0 01-.823.808L8.677 18.2l-.007.006v5.218a.577.577 0 01-1.154 0V.577a.577.577 0 011.154 0v14.06l7.742-7.742a.577.577 0 01.816.816l-5.472 5.472 7.018 7.278a.577.577 0 01-.412.982l.463-.584z"/></svg>
       </a>
     </div>
   </div>
-  <!-- Hidden summit marker #5 -->
-  <span class="summit-marker hidden" data-summit="5" title="You found a summit!">&#9650;</span>
 </footer>

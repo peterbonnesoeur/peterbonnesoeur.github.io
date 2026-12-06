@@ -22,3 +22,13 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# copied from node_modules by scripts/copy-vendor.mjs
+public/vendor/
+
+
+# raw Strava exports: never commit (only the privacy-trimmed public/terrain/zurich-runs.bin ships)
+runs.json
+*.gpx
+*.fit
+*.tcx

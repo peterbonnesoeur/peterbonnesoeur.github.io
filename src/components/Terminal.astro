@@ -1,6 +1,6 @@
 ---
 ---
-<div id="terminal-overlay" class="fixed inset-0 z-[9999] bg-black/90 backdrop-blur-sm opacity-0 pointer-events-none transition-all duration-300 flex items-end justify-center pb-8">
+<div id="terminal-overlay" role="dialog" aria-modal="true" aria-label="Terminal" aria-hidden="true" class="fixed inset-0 z-[9999] bg-black/90 backdrop-blur-sm opacity-0 pointer-events-none transition-all duration-300 flex items-end justify-center pb-8">
   <div class="w-full max-w-2xl mx-4 bg-[#0a0a0a] border border-[#333] rounded-xl shadow-2xl overflow-hidden font-mono text-sm">
     <div class="flex items-center gap-2 px-4 py-2 bg-[#1a1a1a] border-b border-[#333]">
       <span class="w-3 h-3 rounded-full bg-[#ff5f57]"></span>
@@ -18,6 +18,7 @@
           class="flex-1 bg-transparent border-none outline-none text-[#00ff41] font-mono text-sm caret-[#00ff41]"
           autocomplete="off"
           spellcheck="false"
+          aria-label="Command"
         />
       </div>
     </div>
@@ -45,7 +46,7 @@
   exit        - close terminal`,
     ls: () => `about/  work/  projects/  blog/  tools/  contact/  [hidden]/`,
     'cat about': () => `Maxime Bonnesoeur
-Lead AI Engineer @ Synthex
+Forward Deployed Engineer @ Google Cloud
 EPFL Master in Robotics | Zürich, Switzerland
 Trail runner in training | Coffee counter: ${localStorage.getItem('coffeeCount') || '∞'}`,
     'cat skills': () => `Python  PyTorch  Spark  Hugging Face  AWS
@@ -92,6 +93,10 @@ French(native)  English(fluent)  German(meh)  Japanese(すみません)`,
       window.open('mailto:maxime.bonn@gmail.com?subject=Let%27s%20work%20together!&body=Hi%20Maxime%2C%20I%20found%20your%20terminal%20easter%20egg%20and...');
       return '📧 Opening email client... You have excellent taste.';
     },
+    famille: () => `Outils famille (non listés) :
+  <a href="/tools/livraisons-pdf" class="underline">/tools/livraisons-pdf</a>         Livraisons PDF → Excel
+  <a href="/tools/commandes-expediees" class="underline">/tools/commandes-expediees</a>   Commandes expédiées → Excel`,
+    'cd famille': () => commands.famille(),
     clear: () => { output.innerHTML = ''; return ''; },
     exit: () => { toggleTerminal(); return ''; },
   };
@@ -118,18 +123,22 @@ French(native)  English(fluent)  German(meh)  Japanese(すみません)`,
       const out = result();
       if (out) addLine(out, false);
     } else {
-      addLine(`command not found: ${trimmed}. Type 'help' for available commands.`, false);
+      // what the visitor typed is shown as text, never parsed as HTML
+      const safe = trimmed.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+      addLine(`command not found: ${safe}. Type 'help' for available commands.`, false);
     }
   }
 
   function toggleTerminal() {
     open = !open;
+    overlay.setAttribute('aria-hidden', String(!open));
     if (open) {
       overlay.classList.remove('opacity-0', 'pointer-events-none');
       overlay.classList.add('opacity-100', 'pointer-events-auto');
       input.focus();
       if (!output.innerHTML) addLine('Welcome to maxime@portfolio. Type "help" for commands.', false);
     } else {
+      input.blur();
       overlay.classList.add('opacity-0', 'pointer-events-none');
       overlay.classList.remove('opacity-100', 'pointer-events-auto');
     }

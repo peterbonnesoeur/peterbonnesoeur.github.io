@@ -13,7 +13,7 @@ alwaysApply: true
 - No UI component library — all components are hand-written `.astro` files
 - Vanilla JavaScript only (no React/Vue/Svelte islands) via `<script is:inline>` blocks
 - Deployed to **GitHub Pages** via `.github/workflows/deploy.yml`
-- Custom domain: `www.maximebonnesoeur.ovh` (CNAME in `public/`)
+- Custom domain: `www.maximebonnesoeur.com` (CNAME in `public/`)
 
 ## Directory Structure
 

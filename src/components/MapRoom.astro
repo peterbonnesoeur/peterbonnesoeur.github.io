@@ -1,0 +1,290 @@
+---
+/**
+ * The Map Room hero: a relief map of Zürich drawn in the cartographer's order
+ * as you scroll, then lifted into a plaster model with the home trail inked on it.
+ * Renderer: src/scripts/map-room (raw WebGL2). Fallback: a still of the finished map.
+ */
+import terrain from '../data/terrain.json';
+
+const route = terrain.route;
+const runs = (terrain as { runs?: { count: number; uetliberg: number } }).runs;
+const trailText = `HB → Uto Kulm → Felsenegg, ${(route.lengthMeters / 1000).toFixed(1)} km, +${route.gainMeters} m, marked like the real thing: yellow through town, white-red-white up the hill. Scroll on and walk it.${runs ? ' The thin blue lines firing one after another are my runs, from Strava.' : ''}`;
+// the trail object (Strava ascent) is not sent to the page: the route replaces it
+const { trail: _trail, ...pageTerrain } = terrain as typeof terrain & { trail?: unknown };
+
+const markers = [
+  { stat: 'Led a DS team', label: 'acquired by Similarweb' },
+  { stat: '4 ML products', label: 'running daily in prod' },
+  { stat: 'ICRA 2020', label: 'published' },
+  { stat: '0 → 1', label: 'agentic AI for finance' },
+];
+
+const stages = [
+  { n: 'I', title: 'Contours', text: 'Every 20 m, drawn up from the lake.' },
+  { n: 'II', title: 'Relief shading', text: 'Light from the north-west. Move the pointer to swing the sun.' },
+  { n: 'III', title: 'Hachures & the lake', text: 'Strokes down the fall line; the Zürichsee at 406 m.' },
+  { n: 'IV', title: 'The model', text: 'The sheet lifts into a plaster relief, heights ×3.' },
+  { n: 'V', title: 'The home trail', text: trailText },
+];
+
+const labelText: Record<string, string> = Object.fromEntries(
+  terrain.labels.map(l => [l.id, l.text]),
+);
+---
+
+<section
+  id="hero"
+  class="map-room relative"
+  data-no-reveal
+  data-terrain={JSON.stringify(pageTerrain)}
+  data-dem="/terrain/zurich-dem.png"
+  data-runs={runs ? '/terrain/zurich-runs.bin' : undefined}
+>
+  <!-- The map stays behind the whole homepage; the page walks across it -->
+  <div class="map-fixed" aria-hidden="true">
+    <canvas data-map class="map-canvas absolute inset-0"></canvas>
+    <div class="map-labels absolute inset-0 pointer-events-none">
+      {terrain.labels.map(l => (
+        <span data-label={l.id} class:list={['map-label', `map-label--${l.kind}`]}>
+          {l.kind === 'summit' && <span class="text-[9px] mr-1">▲</span>}
+          {labelText[l.id]}
+        </span>
+      ))}
+    </div>
+    <svg data-leader class="absolute inset-0 w-full h-full pointer-events-none"><line x1="0" y1="0" x2="0" y2="0" /></svg>
+    <div data-marks class="absolute inset-0 pointer-events-none"></div>
+  </div>
+  <div class="map-edge" data-map-edge aria-hidden="true"></div>
+
+  <nav class="trail-index" aria-label="Trail index: jump to a stop">
+    <button type="button" class="ti-current" data-ti-current aria-expanded="false" aria-controls="trail-stops"><i aria-hidden="true"></i><span>Stops</span><b aria-hidden="true">▴</b></button>
+    <ol id="trail-stops" data-trail-index></ol>
+  </nav>
+
+  <div data-scene class="map-scene sticky top-0 h-svh overflow-hidden pointer-events-none">
+
+    <img
+      src="/terrain/poster.webp"
+      alt="Relief map of Zürich: the Limmat valley, the Zürichsee and the Uetliberg ridge, with a red trail from Zürich HB to Uto Kulm."
+      class="map-fallback absolute inset-0 w-full h-full object-cover"
+      loading="lazy"
+      decoding="async"
+    />
+
+    <!-- Title cartouche -->
+    <div class="relative z-10 h-full max-w-6xl mx-auto px-6 flex flex-col justify-center pointer-events-none">
+      <div class="cartouche pointer-events-auto max-w-md p-6 md:p-8 bg-parchment/92 dark:bg-night/90 backdrop-blur-[2px] border border-slate/70 dark:border-moonstone/40 shadow-[4px_4px_0_0] shadow-slate/10 dark:shadow-black/40">
+        <p class="eyebrow">Sheet 1091 · Zürich · 47.377° N 8.540° E</p>
+        <h1 class="mt-4 text-5xl md:text-6xl leading-[0.95] text-slate dark:text-moonstone text-balance">
+          Maxime Bonnesoeur
+        </h1>
+        <p class="mt-3 text-2xl font-heading italic text-trail-orange dark:text-trail-orange-dark">
+          Just a nerd on the run.
+        </p>
+        <p class="mt-4 text-[15px] leading-relaxed text-graphite dark:text-dim">
+          I build AI systems with AI, from LLM pipelines to a
+          <a href="https://toilet-radar.ch" target="_blank" rel="noopener" class="text-trail-orange dark:text-trail-orange-dark underline decoration-1 underline-offset-2 hover:decoration-2">toilet finder for Switzerland</a>.
+          Now a Forward Deployed Engineer at
+          <a href="https://cloud.google.com/" target="_blank" rel="noopener" class="text-trail-orange dark:text-trail-orange-dark underline decoration-1 underline-offset-2 hover:decoration-2">Google Cloud</a>
+          in Zürich, taking agentic AI from pilot to production.
+        </p>
+        <dl class="mt-6 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-stone dark:border-campfire-border pt-4">
+          {markers.map(m => (
+            <div>
+              <dt class="font-mono text-[13px] text-slate dark:text-moonstone">{m.stat}</dt>
+              <dd class="text-[11px] uppercase tracking-wider text-graphite dark:text-dim">{m.label}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
+
+    <!-- Legend: the stage being drawn -->
+    <ol class="map-legend absolute z-10 left-4 right-4 sm:left-auto sm:right-6 bottom-12 md:bottom-10 sm:w-64 py-2 bg-parchment/85 dark:bg-night/85 backdrop-blur-[2px] border border-stone dark:border-campfire-border" aria-label="How this map is made">
+      {stages.map((s, i) => (
+        <li data-stage={i} class="map-stage">
+          <span class="font-mono text-[10px] text-trail-orange dark:text-trail-orange-dark w-6 shrink-0">{s.n}</span>
+          <span>
+            <span class="block text-[13px] text-slate dark:text-moonstone">{s.title}</span>
+            <span class="map-stage-text block text-[12px] leading-snug text-graphite dark:text-dim">{s.text}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
+
+    <div class="map-hint absolute z-10 bottom-5 left-1/2 -translate-x-1/2 text-[11px] font-mono tracking-wider text-graphite/80 dark:text-dim/80 whitespace-nowrap">
+      <span class="hidden sm:inline">─── current elevation: 408 m (Zürich) · </span>scroll to make the map<span class="hidden sm:inline"> ───</span>
+    </div>
+  </div>
+</section>
+
+<style>
+  .map-room { height: 380svh; }
+  @media (max-width: 767px) { .map-room { height: 300svh; } }
+  /* overflow clipped: flags placed past the edge must never widen the page (phones would zoom out) */
+  .map-fixed { position: fixed; inset: 0; z-index: 0; overflow: hidden; contain: paint; }
+  .map-scene { z-index: 1; }
+  .map-scene :global(.map-legend), .map-scene :global(.cartouche) { pointer-events: auto; }
+  :global(html.no-journey) .map-fixed { position: absolute; height: 100svh; }
+  :global(html.no-journey) .trail-index { display: none; }
+
+  /* Career flags (signpost plates) and the walker (a white-red-white blaze), placed by the renderer */
+  .map-fixed :global(.map-flag), .map-fixed :global(.map-climber) {
+    position: absolute; left: 0; top: 0; opacity: 0; will-change: transform; transition: opacity .3s;
+  }
+  .map-fixed :global(.map-flag) {
+    translate: 0 -100%; padding: 0 0 22px 0; border-left: 2px solid var(--color-slate);
+  }
+  .map-fixed :global(.map-flag b) {
+    display: block; font: 600 10px/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap;
+    padding: 5px 14px 5px 8px; color: #1F1D1A; background: var(--color-signal);
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%);
+  }
+  .map-fixed :global(.map-flag[data-active] b) { background: linear-gradient(90deg, var(--color-signal) calc(100% - 22px), #fff calc(100% - 22px) calc(100% - 17px), var(--color-ridge-red) calc(100% - 17px) calc(100% - 10px), #fff calc(100% - 10px)); }
+  :global(html.dark) .map-fixed :global(.map-flag) { border-color: var(--color-moonstone); }
+  .map-fixed :global(.map-climber) {
+    width: 16px; height: 12px; margin: -6px 0 0 -8px;
+    background: linear-gradient(#fff 0 33%, var(--color-ridge-red) 33% 67%, #fff 67%);
+    outline: 1.5px solid #1F1D1A; box-shadow: 0 2px 8px rgb(0 0 0 / .35);
+  }
+  [data-leader] line { stroke: var(--color-slate); stroke-width: 1; stroke-dasharray: 3 4; opacity: 0; }
+  :global(html.dark) [data-leader] line { stroke: var(--color-moonstone); }
+
+  /* Trail index: every stop, one click away */
+  .trail-index {
+    position: fixed; z-index: 40; right: 14px; top: 50%; translate: 0 -50%;
+    opacity: 0; pointer-events: none; transition: opacity .4s var(--ease-trail);
+  }
+  .trail-index[data-show] { opacity: 1; pointer-events: auto; }
+  .trail-index ol { display: flex; flex-direction: column; gap: 2px; position: relative; }
+  .ti-current { display: none; }
+  .trail-index ol::before { content: ''; position: absolute; right: 6px; top: 8px; bottom: 8px; border-right: 1.5px dashed var(--color-pencil); }
+  .trail-index :global(a) { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 4px 0; text-decoration: none; }
+  .trail-index :global(.ti-dot) { order: 2; width: 13px; height: 13px; rotate: 45deg; background: var(--color-parchment); border: 1.5px solid var(--color-graphite); transition: background .3s, scale .3s; position: relative; }
+  .trail-index :global(.ti-label) {
+    font: 500 10px/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--color-slate);
+    background: color-mix(in srgb, var(--color-parchment) 92%, transparent); padding: 4px 6px;
+    opacity: 0; translate: 6px 0; transition: opacity .25s, translate .25s var(--ease-trail);
+  }
+  .trail-index:hover :global(.ti-label), .trail-index :global(a:focus-visible .ti-label) { opacity: 1; translate: 0 0; }
+  /* the yellow diamond of the Swiss hiking trail marks where you are */
+  .trail-index :global(a[data-here] .ti-dot) { background: var(--color-signal); border-color: #1F1D1A; scale: 1.25; }
+  :global(html.dark) .trail-index :global(.ti-dot) { background: var(--color-night); border-color: var(--color-dim); }
+  :global(html.dark) .trail-index :global(.ti-label) { color: var(--color-moonstone); background: color-mix(in srgb, var(--color-night) 90%, transparent); }
+  @media (max-width: 767px) {
+    /* phones: one pill says where you are; tap it for the list of stops */
+    /* it sits on the map strip, bottom-left, like a plate on the post; the list drops over the page */
+    .trail-index { left: 10px; right: auto; top: calc(var(--strip-bottom, 34svh) - 46px); translate: 0 0; }
+    .trail-index[data-show] { opacity: 0; pointer-events: none; }
+    :global(html[data-docked]) .trail-index[data-show] { opacity: 1; pointer-events: auto; }
+    .ti-current {
+      display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px;
+      font: 600 11px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--color-slate);
+      background: color-mix(in srgb, var(--color-parchment) 94%, transparent); border: 1px solid var(--color-slate);
+      box-shadow: 0 6px 18px -8px rgb(0 0 0 / .4);
+    }
+    .ti-current i { width: 10px; height: 10px; rotate: 45deg; background: var(--color-signal); outline: 1.5px solid #1F1D1A; }
+    .ti-current span { max-width: 56vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ti-current b { font-size: 10px; transition: rotate .3s; }
+    .trail-index[data-open] .ti-current b { rotate: 180deg; }
+    .trail-index { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+    .trail-index ol { display: none; padding: 6px 4px; background: var(--color-parchment); border: 1px solid var(--color-slate); box-shadow: 0 10px 30px -12px rgb(0 0 0 / .5); }
+    .trail-index[data-open] ol { display: flex; }
+    .trail-index ol::before { display: none; }
+    .trail-index :global(a) { justify-content: flex-start; padding: 10px 14px 10px 12px; }
+    .trail-index :global(.ti-dot) { order: 0; }
+    .trail-index :global(.ti-label) { opacity: 1; translate: 0 0; background: none; font-size: 12px; }
+    :global(html.dark) :is(.ti-current, .trail-index ol) { background: var(--color-night); border-color: var(--color-moonstone); color: var(--color-moonstone); }
+  }
+  .map-canvas { opacity: 0; transition: opacity 1s var(--ease-trail); }
+  .map-room:global(.ready) .map-canvas { opacity: 1; }
+  .map-fallback { display: none; }
+  .map-room:global(.no-webgl) .map-fallback { display: block; }
+  .map-room:global(.no-webgl) .map-canvas,
+  .map-room:global(.no-webgl) .map-fixed,
+  .map-room:global(.no-webgl) .map-labels,
+  .map-room:global(.no-webgl) .map-legend { display: none; }
+  .map-room:global(.no-webgl) { height: 100svh; }
+
+  .map-label {
+    position: absolute; left: 0; top: 0; opacity: 0;
+    white-space: nowrap; translate: -50% -50%;
+    font-size: 11px; letter-spacing: .16em; text-transform: uppercase;
+    color: var(--color-slate);
+    text-shadow: 0 0 3px var(--color-parchment), 0 0 3px var(--color-parchment);
+    will-change: transform;
+  }
+  :global(html.dark) .map-label { color: var(--color-moonstone); text-shadow: 0 0 3px var(--color-night), 0 0 3px var(--color-night); }
+  .map-label--water {
+    font-family: var(--font-heading); font-style: italic; text-transform: none;
+    letter-spacing: .08em; font-size: 17px; color: var(--color-topo-blue);
+  }
+  :global(html.dark) .map-label--water { color: var(--color-topo-blue-dark); }
+  .map-label--summit { translate: -6px -100%; font-weight: 500; }
+
+  .map-stage {
+    display: flex; gap: .5rem; padding: .45rem .75rem;
+    border-left: 2px solid transparent;
+    opacity: .45; transition: opacity .5s var(--ease-trail), border-color .5s var(--ease-trail);
+  }
+  .map-stage-text { display: grid; grid-template-rows: 0fr; overflow: hidden; transition: grid-template-rows .5s var(--ease-trail); }
+  .map-stage[data-active] { opacity: 1; border-color: var(--color-trail-bright); }
+  .map-stage:not([data-active]) .map-stage-text { display: none; }
+
+  .map-hint { opacity: calc(1 - var(--map-p, 0) * 4); }
+
+  /* Docking (map-room.ts dockWindow): the canvas stays full screen, a clip shows the window.
+     The legend leaves as the page comes up; on a phone the page then slides under the strip. */
+  .map-fixed { will-change: clip-path; }
+  .map-scene .map-legend { opacity: clamp(0, calc(1 - var(--dock, 0) * 2.2), 1); }
+  .map-edge { position: fixed; z-index: 31; left: 0; top: 0; width: 1px; height: 100svh; background: var(--color-slate); opacity: 0; pointer-events: none; box-shadow: 6px 0 18px -6px rgb(0 0 0 / .35); }
+  .map-edge[data-phone] { width: 100%; height: 1px; box-shadow: 0 6px 16px -6px rgb(0 0 0 / .45); }
+  :global(html.dark) .map-edge { background: var(--color-moonstone); }
+  :global(html.no-journey) .map-edge { display: none; }
+  :global(html[data-menu]) .trail-index { display: none; }
+  @media (max-width: 767px) {
+    :global(html[data-docked]) .map-fixed { z-index: 30; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .map-room { height: 100svh; }
+    .map-hint, .map-legend { display: none; }
+  }
+  @media (max-width: 767px) {
+    .cartouche {
+      margin-top: 4rem;
+      /* on phones the card gives the map the screen once drawing starts */
+      opacity: clamp(0, calc(1 - (var(--map-p, 0) - 0.1) * 7), 1);
+      transform: translateY(calc(clamp(0, var(--map-p, 0) - 0.1, 0.2) * -200px));
+    }
+    .map-room:global(.no-webgl) .cartouche { opacity: 1; transform: none; }
+    .map-scene .map-legend { opacity: min(clamp(0, calc((var(--map-p, 0) - 0.1) * 7), 1), clamp(0, calc(1 - var(--dock, 0) * 2.2), 1)); }
+    .map-stage:not([data-active]) { display: none; }
+  }
+</style>
+
+<script>
+  // phones: the stop pill opens the list of stops
+  const ti = document.querySelector<HTMLElement>('.trail-index');
+  const tiBtn = ti?.querySelector<HTMLButtonElement>('[data-ti-current]');
+  tiBtn?.addEventListener('click', () => {
+    const open = !ti!.hasAttribute('data-open');
+    ti!.toggleAttribute('data-open', open);
+    tiBtn.setAttribute('aria-expanded', String(open));
+  });
+  // a tap anywhere else folds it away
+  document.addEventListener('click', e => {
+    if (ti?.hasAttribute('data-open') && !ti.contains(e.target as Node)) { ti.removeAttribute('data-open'); tiBtn?.setAttribute('aria-expanded', 'false'); }
+  });
+  ti?.addEventListener('click', e => {
+    if ((e.target as HTMLElement).closest('a')) { ti.removeAttribute('data-open'); tiBtn?.setAttribute('aria-expanded', 'false'); }
+  });
+  import { initMapRoom } from '../scripts/map-room/map-room';
+  const root = document.getElementById('hero');
+  if (root) {
+    initMapRoom(root).catch(err => {
+      console.warn('[map-room]', err);
+      root.classList.add('no-webgl');
+    });
+  }
+</script>

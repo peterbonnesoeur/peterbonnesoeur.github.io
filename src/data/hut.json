@@ -1,0 +1,180 @@
+{
+  "_note": "The reading hut's shelf, checked at build by src/data/hut.ts. To add a book, append {\"title\", \"author\"}: everything else is optional. grade: A+ = changed how I see things, A = carry it up the hill, B = read it at the hut, C = leave it at the bottom, ? = not written up yet (default). status: read (default) | rereading | reading | next. spine: ridge | alpine | signal | lake | forest (picked for you if left out). essays: Substack slugs (the part after /p/) this book fed. Opinions in my own words.",
+  "lamp": "The Courage to Be Disliked",
+  "houseRules": [
+    "No book on the shelf without a grade.",
+    "If it didn't change how I work or how I see people, it goes back down the hill.",
+    "The essays by the stove are written by me, not by a model."
+  ],
+  "books": [
+    {
+      "title": "The Courage to Be Disliked",
+      "author": "Ichiro Kishimi & Fumitake Koga",
+      "year": 2026,
+      "status": "read",
+      "grade": "A",
+      "spine": "ridge",
+      "hook": "Being liked is not the job.",
+      "take": "A philosopher and a young man argue for five nights about Adler. Most of what I do to be liked is smoke, and this book asks what the fire is. Then I asked the same of the models I build: RLHF trains them to be liked. That is the opposite of courage.",
+      "stuck": [
+        "Separate your tasks from other people's tasks",
+        "Encouragement, not praise",
+        "Life is not a competition",
+        "Contribution over recognition"
+      ],
+      "essays": [
+        "what-if-psychology-could-help-us",
+        "approval-seeking-machines",
+        "raising-a-model-with-courage",
+        "hi-im"
+      ]
+    },
+    {
+      "title": "Ironies of Automation",
+      "author": "Lisanne Bainbridge",
+      "year": 2026,
+      "status": "read",
+      "grade": "A",
+      "spine": "alpine",
+      "kind": "paper, 1983",
+      "hook": "Automate the task, keep the hard leftovers.",
+      "take": "Ten pages from 1983 that explain reviewing agent-written code in 2026. The machine takes the easy part, the human keeps the rare hard cases with skills that went rusty. \"A human approves everything\" is not a safety plan.",
+      "stuck": [
+        "The monitor's skill decays",
+        "Human in the loop can be a compliance fiction",
+        "Give agents graded autonomy, keep the human's model warm"
+      ],
+      "essays": [
+        "on-closing-loops-and-code-reviews",
+        "a-thought-about-mastery"
+      ]
+    },
+    {
+      "title": "Supercommunicators",
+      "author": "Charles Duhigg",
+      "year": 2026,
+      "status": "read",
+      "grade": "C",
+      "spine": "lake",
+      "hook": "Match the conversation you're in.",
+      "take": "Readable, general advice. Every conversation is practical, emotional or social: find out which one you're in, confirm instead of assuming, understand before you persuade. Fine to read once, but nothing I needed to carry, so it stays at the bottom.",
+      "stuck": [
+        "Practical, emotional or social?",
+        "Confirm, don't assume"
+      ],
+      "essays": []
+    },
+    {
+      "title": "I Will Teach You to Be Rich",
+      "author": "Ramit Sethi",
+      "year": 2023,
+      "status": "read",
+      "grade": "B",
+      "spine": "forest",
+      "hook": "Spend without guilt on what you love, cut the rest.",
+      "take": "Made me sort my spending into buckets once and look at it honestly. The useful idea is the guilt-free bucket: decide in advance, then stop feeling bad about it.",
+      "stuck": [
+        "Automate the boring money decisions",
+        "A guilt-free spending bucket"
+      ],
+      "essays": []
+    },
+    {
+      "title": "How to Win Friends and Influence People",
+      "author": "Dale Carnegie",
+      "year": null,
+      "status": "rereading",
+      "grade": "B",
+      "spine": "signal",
+      "hook": "Be interested, not interesting. Still true since 1936.",
+      "take": "A refresher I go back to every few years, and every time I'm surprised how little has aged. Written in 1936, it still describes the meetings I sit in: people open up when you're curious about them, remember their name and let them keep their dignity when they're wrong.",
+      "stuck": [
+        "Be genuinely interested in other people",
+        "A person's name matters to them",
+        "Let the other person save face"
+      ],
+      "essays": []
+    },
+    {
+      "title": "Man's Search for Meaning",
+      "author": "Viktor E. Frankl",
+      "year": null,
+      "status": "rereading",
+      "grade": "A",
+      "spine": "ridge",
+      "hook": "Between what happens and what you do, there's a gap. It's yours.",
+      "take": "I went back to it because I keep asking what my work is for, now that AI is changing what engineers do. Frankl's answer still holds: meaning comes from the work, from the people, and from how you carry what's hard. And between what happens and how I respond there's a gap that's mine.",
+      "stuck": [
+        "Choose your attitude",
+        "Meaning from work, love and how you carry suffering",
+        "The gap between stimulus and response"
+      ],
+      "essays": []
+    },
+    {
+      "title": "Winston Churchill",
+      "author": "François Kersaudy",
+      "year": null,
+      "status": "read",
+      "grade": "A",
+      "spine": "forest",
+      "hook": "Wrong often, right when it counted.",
+      "take": "An impressive guy, flaws included: Gallipoli, the gold standard and his views on empire sit next to 1940. What stays with me is the stubbornness and the work rate, and how he moved a country with words. He was written off for a decade and kept warning when nobody wanted to hear it. The courage to be disliked, in practice.",
+      "stuck": [
+        "Failure isn't final: the wilderness years came before 1940",
+        "The courage to be unpopular",
+        "Hobbies as fuel: painting, bricklaying"
+      ],
+      "essays": []
+    },
+    {
+      "title": "Antifragile",
+      "author": "Nassim Nicholas Taleb",
+      "year": null,
+      "status": "read",
+      "grade": "B",
+      "spine": "alpine",
+      "hook": "Not just surviving the shake: getting better from it.",
+      "take": "One big idea worth the climb: some things gain from disorder. I use it for the AI systems I build (failures that teach the system instead of being hidden), for teams that get better from small honest failures, and for career bets. A great idea with a lot of Taleb around it, so it stays at the hut.",
+      "stuck": [
+        "Gain from disorder, not just resist it",
+        "Skin in the game",
+        "Via negativa: improve by removing"
+      ],
+      "essays": []
+    },
+    {
+      "title": "Homo Deus",
+      "author": "Yuval Noah Harari",
+      "year": null,
+      "status": "read",
+      "grade": "A",
+      "spine": "lake",
+      "hook": "Intelligence is leaving consciousness behind.",
+      "take": "It used to be a B. Working in AI in 2026, it became an A: written in 2015, it reads uncomfortably like today. What worries me now is a class of people who want to be immortal and carry an always-right mentality, without any space for contribution. Adler would say that is exactly backwards.",
+      "stuck": [
+        "Dataism",
+        "A useless class, not just unemployed",
+        "Intelligence is decoupling from consciousness",
+        "After famine, plague and war: immortality, happiness, divinity"
+      ],
+      "essays": []
+    },
+    {
+      "title": "Invisible Women",
+      "author": "Caroline Criado Perez",
+      "year": null,
+      "status": "read",
+      "grade": "A+",
+      "spine": "ridge",
+      "hook": "Missing data is a decision. The default human never was.",
+      "take": "A realization book. It put names and numbers on things I had watched without seeing: how much harder the same climb is when the world was designed for someone else, and how the recognition goes elsewhere. The gaps aren't accidents; they're designed in, and they stay invisible until someone counts. Same for the models I build: whatever the data leaves out, the model leaves out.",
+      "stuck": [
+        "The default human is a man",
+        "Gaps in data become harm",
+        "Not collecting the data is a choice"
+      ],
+      "essays": []
+    }
+  ]
+}
