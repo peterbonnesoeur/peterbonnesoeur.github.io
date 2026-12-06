@@ -144,11 +144,15 @@
       "author": "Nassim Nicholas Taleb",
       "year": null,
       "status": "read",
-      "grade": "?",
+      "grade": "B",
       "spine": "alpine",
-      "hook": "",
-      "take": "",
-      "stuck": [],
+      "hook": "Not just surviving the shake: getting better from it.",
+      "take": "One big idea worth the climb: some things gain from disorder. I use it for the AI systems I build (failures that teach the system instead of being hidden), for teams that get better from small honest failures, and for career bets. A great idea with a lot of Taleb around it, so it stays at the hut.",
+      "stuck": [
+        "Gain from disorder, not just resist it",
+        "Skin in the game",
+        "Via negativa: improve by removing"
+      ],
       "essays": []
     },
     {
