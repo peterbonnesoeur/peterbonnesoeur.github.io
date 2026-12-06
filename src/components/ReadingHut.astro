@@ -128,7 +128,7 @@ const opening = (p: Post) => { const o = ('opening' in p ? String(p.opening) : '
           <ol class="envelopes">
             {letters.map((p, i) => (
               <li>
-                <a class="envelope" href={p.url} target="_blank" rel="noopener" data-letter={i} aria-controls={`letter-${i}`} aria-current={i === 0 ? 'true' : undefined}>
+                <a class="envelope" href={`#letter-${i}`} data-letter={i} aria-controls={`letter-${i}`} aria-current={i === 0 ? 'true' : undefined}>
                   <span class="env-stamp" aria-hidden="true">▲</span>
                   <span class="env-date">{fmt(p.date)}</span>
                   <span class="env-title">{p.title}</span>
@@ -327,11 +327,10 @@ const opening = (p: Post) => { const o = ('opening' in p ? String(p.opening) : '
 </style>
 
 <script>
-  // The desk: an envelope opens its letter on the desk (a modified click still opens Substack)
+  // The desk: an envelope only ever opens its letter on the desk; leaving for Substack is the
+  // letter's own "Read the rest" link. (Without JS every letter shows and the envelope jumps to it.)
   const envelopes = [...document.querySelectorAll<HTMLAnchorElement>('.envelope')];
   envelopes.forEach(env => env.addEventListener('click', e => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-    if (env.getAttribute('aria-current') === 'true') return; // a second click on the open one goes to Substack
     e.preventDefault();
     envelopes.forEach(o => {
       const on = o === env;
