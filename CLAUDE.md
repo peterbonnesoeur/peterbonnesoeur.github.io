@@ -62,7 +62,7 @@ Each homepage section is a standalone `.astro` component in `src/components/`:
 
 ## Adding a book to the hut
 
-Append `{ "title": "…", "author": "…" }` to `books` in `src/data/hut.json`. Everything else is optional: `grade` (A/B/C/?, default ?), `status` (read/rereading/reading/next), `spine` colour (picked so neighbours differ), `year`, `kind`, `hook`, `take`, `stuck[]`, `essays[]` (Substack slugs). `npm run build` fails with the book and field named on a typo or unknown key; an unknown essay slug is skipped with a warning.
+Append `{ "title": "…", "author": "…" }` to `books` in `src/data/hut.json`. Everything else is optional: `grade` (A+/A/B/C/?, default ?; A+ = changed how I see things), `status` (read/rereading/reading/next), `spine` colour (picked so neighbours differ), `year`, `kind`, `hook`, `take`, `stuck[]`, `essays[]` (Substack slugs). `npm run build` fails with the book and field named on a typo or unknown key; an unknown essay slug is skipped with a warning.
 
 ## Resume / Career Data
 

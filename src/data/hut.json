@@ -1,5 +1,5 @@
 {
-  "_note": "The reading hut's shelf, checked at build by src/data/hut.ts. To add a book, append {\"title\", \"author\"}: everything else is optional. grade: A = carry it up the hill, B = read it at the hut, C = leave it at the bottom, ? = not written up yet (default). status: read (default) | rereading | reading | next. spine: ridge | alpine | signal | lake | forest (picked for you if left out). essays: Substack slugs (the part after /p/) this book fed. Opinions in my own words.",
+  "_note": "The reading hut's shelf, checked at build by src/data/hut.ts. To add a book, append {\"title\", \"author\"}: everything else is optional. grade: A+ = changed how I see things, A = carry it up the hill, B = read it at the hut, C = leave it at the bottom, ? = not written up yet (default). status: read (default) | rereading | reading | next. spine: ridge | alpine | signal | lake | forest (picked for you if left out). essays: Substack slugs (the part after /p/) this book fed. Opinions in my own words.",
   "lamp": "The Courage to Be Disliked",
   "houseRules": [
     "No book on the shelf without a grade.",
@@ -177,10 +177,10 @@
       "author": "Caroline Criado Perez",
       "year": null,
       "status": "read",
-      "grade": "C",
+      "grade": "A+",
       "spine": "ridge",
       "hook": "Missing data is a decision. The default human never was.",
-      "take": "The idea stays with me even if the book stays at the bottom: whatever the data leaves out, the model leaves out. It is in how I think about training data, about who sits in an eval set, and about the 'default user' a product quietly designs for.",
+      "take": "A realization book. It put names and numbers on things I had watched without seeing: how much harder the same climb is when the world was designed for someone else, and how the recognition goes elsewhere. The gaps aren't accidents; they're designed in, and they stay invisible until someone counts. Same for the models I build: whatever the data leaves out, the model leaves out.",
       "stuck": [
         "The default human is a man",
         "Gaps in data become harm",

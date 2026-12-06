@@ -55,7 +55,7 @@ const opening = (p: Post) => { const o = ('opening' in p ? String(p.opening) : '
         {books.map((b, i) => (
           <button type="button" class:list={['hut-spine', `hut-spine--${b.spine}`, spines[i].label && 'hut-spine--label']}
             style={`--h:${spines[i].H}px;--w:${spines[i].w}px;--fs:${spines[i].fs}px`}
-            id={`spine-${i}`} data-ungraded={b.grade === '?' ? '' : undefined} aria-controls={`book-${i}`} aria-expanded={i === lampIndex ? 'true' : 'false'}
+            id={`spine-${i}`} data-ungraded={b.grade === '?' ? '' : undefined} data-grade={b.grade} aria-controls={`book-${i}`} aria-expanded={i === lampIndex ? 'true' : 'false'}
             aria-label={`${b.title}, ${b.author}, grade ${b.grade}`}>
             <span class="hut-spine-title" aria-hidden="true">{spines[i].lines.map((l, k) => <>{k > 0 && <br />}{l}</>)}</span>
             <span class="hut-spine-author" aria-hidden="true">{spines[i].author}</span>
@@ -214,6 +214,8 @@ const opening = (p: Post) => { const o = ('opening' in p ? String(p.opening) : '
   .hut-spine--signal.hut-spine--label .hut-spine-title { background: rgb(36 25 14 / .85); color: #EEDDB6; }
   .hut-spine-author { flex: none; writing-mode: vertical-rl; rotate: 180deg; font: 500 8.5px/1 var(--font-mono); letter-spacing: .14em; opacity: .85; }
   .hut-spine[data-ungraded] .hut-stamp { border-style: dashed; opacity: .7; }
+  /* A+: the books that changed how I see things get a second ring */
+  .hut-spine[data-grade="A+"] .hut-stamp { width: 26px; height: 26px; font-size: 10px; letter-spacing: -.04em; box-shadow: 0 0 0 2px var(--color-signal); }
   .hut-stamp { flex: none; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid currentColor; font: 600 11px/1 var(--font-mono); }
 
   .hut-book { margin-top: 36px; padding: 26px 26px 28px; background: rgb(14 10 7 / .55); border: 1px solid rgb(255 230 180 / .18); }

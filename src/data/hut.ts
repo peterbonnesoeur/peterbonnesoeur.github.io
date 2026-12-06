@@ -12,13 +12,13 @@ import raw from './hut.json';
 import substack from './substack.json';
 
 export const SPINES = ['ridge', 'alpine', 'signal', 'lake', 'forest'] as const;
-export const GRADES = { A: 'Carry it up the hill', B: 'Read it at the hut', C: 'Leave it at the bottom', '?': 'Not graded yet' } as const;
+export const GRADES = { 'A+': 'Changed how I see things', A: 'Carry it up the hill', B: 'Read it at the hut', C: 'Leave it at the bottom', '?': 'Not graded yet' } as const;
 export const STATUS = { read: 'Read', rereading: 'Read · going over it again', reading: 'On the table', next: 'Next up' } as const;
 
 const Book = z.object({
   title: z.string().trim().min(1),
   author: z.string().trim().min(1),
-  grade: z.enum(['A', 'B', 'C', '?']).default('?'),
+  grade: z.enum(['A+', 'A', 'B', 'C', '?']).default('?'),
   status: z.enum(['read', 'rereading', 'reading', 'next']).default('read'),
   spine: z.enum(SPINES).optional(),
   year: z.number().int().nullable().optional(),
