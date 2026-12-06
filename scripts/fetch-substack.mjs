@@ -8,7 +8,7 @@
 // the commit and the deploy. A failed or empty answer never overwrites the file.
 //
 // Only what Substack already shows publicly is kept: title, subtitle, link, date,
-// reading time. Paid or draft posts and stubs are left out.
+// reading time and the opening lines (the free preview Substack shows anyway). Paid or draft posts and stubs are left out.
 import { readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 
 const USER_ID = 261431835; // substack.com/@maximebonnesoeur
@@ -30,6 +30,13 @@ async function page(limit, cursor) {
 }
 
 const keep = p => p.audience === 'everyone' && p.type === 'newsletter' && !p.is_draft && (p.wordcount ?? 0) >= MIN_WORDS;
+// The first sentences of the essay, cut at a sentence end: the opening of the letter on the desk
+const opening = (text = '', max = 300) => {
+  const t = String(text).replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max), end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('? '), cut.lastIndexOf('! '));
+  return end > 80 ? cut.slice(0, end + 1) : cut.slice(0, cut.lastIndexOf(' ')) + '…';
+};
 const shape = p => ({
   id: p.id,
   title: p.title,
@@ -37,6 +44,7 @@ const shape = p => ({
   url: p.canonical_url,
   date: String(p.post_date).slice(0, 10),
   minutes: Math.max(1, Math.round((p.wordcount ?? 0) / 230)),
+  opening: opening(p.truncated_body_text),
   updated: p.updated_at || p.post_date,
 });
 

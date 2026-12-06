@@ -2,54 +2,68 @@
 /**
  * The reading hut: a rest stop on the ridge between the projects and Felsenegg.
  * Always evening inside (dark wood, a lamp), whatever the theme; the map outside goes to
- * dusk while you are in (map-room.ts, [data-dusk]). A shelf of graded books from
- * src/data/hut.json, and the latest essays from src/data/substack.json, which the weekly
- * Substack workflow refreshes (.github/workflows/substack.yml).
+ * dusk while you are in (map-room.ts, [data-dusk]). A shelf of graded books (src/data/hut.json,
+ * validated by src/data/hut.ts) and a writing desk: the latest essays as letters, from
+ * src/data/substack.json, which the weekly Substack workflow refreshes.
  */
 import SectionSign from './SectionSign.astro';
-import hut from '../data/hut.json';
+import { books, lamp, lampIndex, houseRules, spineLayout, GRADES, STATUS } from '../data/hut';
 import substack from '../data/substack.json';
 
 type Post = (typeof substack.posts)[number];
 const posts: Post[] = substack.posts;
 const bySlug = new Map(posts.map(p => [p.url.split('/p/')[1], p]));
 const fmt = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-const grades: Record<string, string> = { A: 'Carry it up the hill', B: 'Read it at the hut', C: 'Leave it at the bottom', '?': 'Not graded yet' };
-const status: Record<string, string> = { read: 'Read', rereading: 'Read · going over it again', reading: 'On the table', next: 'Next up' };
-const books = hut.books;
-const lampIndex = Math.max(0, books.findIndex(b => b.title === hut.lamp));
-const lamp = books[lampIndex];
-const near = posts.slice(0, 4);
-const far = posts.slice(4);
-const heights = [94, 82, 98, 76, 88, 90, 80, 86, 96, 78, 92];
+const fmtLong = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const grades: Record<string, string> = GRADES;
+const status: Record<string, string> = STATUS;
+const spines = books.map(spineLayout);
+// the desk: the newest letters, the rest of the correspondence is on /blog/
+const DESK = 6;
+const letters = posts.slice(0, DESK);
+const rest = posts.length - letters.length;
+// an opening only reads as the start of a letter if it stands on its own
+const opening = (p: Post) => { const o = ('opening' in p ? String(p.opening) : '').trim(); return o.length >= 40 && !/[:,]$/.test(o) ? o : ''; };
 ---
 
 <section id="hut-room" aria-labelledby="hut-title" class="hut max-w-6xl mx-auto">
   <div class="hut-lamp" aria-hidden="true"></div>
   <div class="relative px-6 pt-16 pb-14">
     <SectionSign waypoint="R" place="Rest stop" time="4 min" title="The reading hut" id="hut-title"
-      lede="Take your boots off. Every book on this shelf changed how I work or how I see people, or it wouldn't be here. What they started, I finished by the stove, in essays." />
+      lede="Take your boots off. Every book on this shelf changed how I work or how I see people, or it wouldn't be here. What they started, I finished at the desk, in essays." />
 
     <!-- On the table tonight -->
+    <div class="hut-top">
     <figure class="hut-quote">
       <p class="eyebrow hut-eyebrow">On the table tonight</p>
       <blockquote class="font-heading">“{lamp.hook}”</blockquote>
       <figcaption class="font-mono">from <cite>{lamp.title}</cite> · graded {lamp.grade}</figcaption>
     </figure>
+    {houseRules.length > 0 && (
+      <aside class="hut-rules" aria-label="House rules">
+        <p class="font-mono text-[11px] uppercase tracking-[0.16em]">Hüttenordnung · house rules</p>
+        <ol>{houseRules.map(r => <li>{r}</li>)}</ol>
+      </aside>
+    )}
+    </div>
 
     <!-- The shelf -->
     <div class="hut-shelf-wrap">
       <p class="eyebrow hut-eyebrow mb-3">The shelf · pull one out</p>
+      <div class="hut-case">
       <div class="hut-shelf" role="group" aria-label="Books on the shelf">
         {books.map((b, i) => (
-          <button type="button" class:list={['hut-spine', `hut-spine--${b.spine}`]} style={`--h:${heights[i % heights.length]}%`}
-            id={`spine-${i}`} data-ungraded={b.grade === '?' ? '' : undefined} aria-controls={`book-${i}`} aria-expanded={i === lampIndex ? 'true' : 'false'}>
-            <span class="hut-spine-title">{b.title}</span>
-            <span class="hut-spine-author">{b.author.split(/ & | and /)[0].split(' ').slice(-1)[0]}</span>
-            <span class="hut-stamp" aria-label={`grade ${b.grade}`}>{b.grade}</span>
+          <button type="button" class:list={['hut-spine', `hut-spine--${b.spine}`, spines[i].label && 'hut-spine--label']}
+            style={`--h:${spines[i].H}px;--w:${spines[i].w}px;--fs:${spines[i].fs}px`}
+            id={`spine-${i}`} data-ungraded={b.grade === '?' ? '' : undefined} aria-controls={`book-${i}`} aria-expanded={i === lampIndex ? 'true' : 'false'}
+            aria-label={`${b.title}, ${b.author}, grade ${b.grade}`}>
+            <span class="hut-spine-title" aria-hidden="true">{spines[i].lines.map((l, k) => <>{k > 0 && <br />}{l}</>)}</span>
+            <span class="hut-spine-author" aria-hidden="true">{spines[i].author}</span>
+            <span class="hut-stamp" aria-hidden="true">{b.grade}</span>
           </button>
         ))}
         <span class="hut-bookend" aria-hidden="true"></span>
+      </div>
       </div>
       <div class="hut-plank" aria-hidden="true"></div>
     </div>
@@ -61,7 +75,7 @@ const heights = [94, 82, 98, 76, 88, 90, 80, 86, 96, 78, 92];
         <article class="hut-book" id={`book-${i}`} aria-labelledby={`book-${i}-t`} data-open={i === lampIndex ? '' : undefined}>
           <header class="hut-book-head">
             <div>
-              <p class="font-mono text-[11px] uppercase tracking-[0.14em] hut-dim">{status[b.status] ?? b.status}{b.year ? ` · ${b.year}` : ''}{'kind' in b && b.kind ? ` · ${b.kind}` : ''}</p>
+              <p class="font-mono text-[11px] uppercase tracking-[0.14em] hut-dim">{status[b.status] ?? b.status}{b.year ? ` · ${b.year}` : ''}{b.kind ? ` · ${b.kind}` : ''}</p>
               <h3 id={`book-${i}-t`} class="font-heading text-3xl md:text-4xl mt-1">{b.title}</h3>
               <p class="hut-dim mt-1">{b.author}</p>
             </div>
@@ -88,45 +102,46 @@ const heights = [94, 82, 98, 76, 88, 90, 80, 86, 96, 78, 92];
       );
     })}
 
-    <div class="hut-bottom">
-      <!-- The stove corner: the essays, refreshed weekly from Substack -->
-      <div class="hut-corner">
-        <div class="hut-stove" aria-hidden="true"><canvas data-stove></canvas></div>
-        <div class="min-w-0">
-          <p class="eyebrow hut-eyebrow">By the stove · essays</p>
-          <p class="hut-dim text-[14px] mt-1">Where the books went next. Written without a model holding the pen.</p>
-          <ul class="hut-log hut-log--fresh">
-            {near.map(p => (
+    <!-- The writing desk: the essays as letters, refreshed weekly from Substack -->
+    <div class="hut-desk" data-desk>
+      <header class="hut-desk-head">
+        <p class="eyebrow hut-eyebrow">On the desk · letters from the hut</p>
+        <p class="hut-dim text-[14px] mt-1">Where the books went next. Written by hand, without a model holding the pen.</p>
+      </header>
+      <div class="desk">
+        <div class="desk-letters">
+          {letters.map((p, i) => (
+            <article class="letter" id={`letter-${i}`} data-open={i === 0 ? '' : undefined} aria-labelledby={`letter-${i}-t`}>
+              <p class="letter-place">From the reading hut, {fmtLong(p.date)}</p>
+              <h3 id={`letter-${i}-t`} class="letter-title">{p.title}</h3>
+              {p.subtitle && <p class="letter-sub">{p.subtitle}</p>}
+              {opening(p) && <div class="letter-body"><p class="letter-dear">Dear reader,</p><p>{opening(p)}</p></div>}
+              <p class="letter-meta">{p.minutes} minutes by the lamp</p>
+              <a class="letter-read" href={p.url} target="_blank" rel="noopener">{opening(p) ? 'Read the rest of the letter' : 'Read the letter'}<span aria-hidden="true"> ↗</span></a>
+              <p class="letter-sign">Maxime</p>
+              <span class="letter-seal" aria-hidden="true">MB</span>
+            </article>
+          ))}
+        </div>
+        <div class="desk-tray">
+          <p class="desk-tray-label">The latest {letters.length}</p>
+          <ol class="envelopes">
+            {letters.map((p, i) => (
               <li>
-                <a href={p.url} target="_blank" rel="noopener">
-                  <span class="font-mono hut-dim">{fmt(p.date)} · {p.minutes} min</span>
-                  <span class="hut-log-title font-heading text-xl">{p.title}</span>
-                  {p.subtitle && <span class="hut-dim text-[14px]">{p.subtitle}</span>}
+                <a class="envelope" href={p.url} target="_blank" rel="noopener" data-letter={i} aria-controls={`letter-${i}`} aria-current={i === 0 ? 'true' : undefined}>
+                  <span class="env-stamp" aria-hidden="true">▲</span>
+                  <span class="env-date">{fmt(p.date)}</span>
+                  <span class="env-title">{p.title}</span>
                 </a>
               </li>
             ))}
-          </ul>
-          {far.length > 0 && (
-            <details class="hut-more">
-              <summary>More by the fire ({far.length})</summary>
-              <ul class="hut-log">
-                {far.map(p => (
-                  <li><a href={p.url} target="_blank" rel="noopener"><span class="font-mono hut-dim">{fmt(p.date)}</span><span class="hut-log-title">{p.title}</span><span class="hut-ext" aria-hidden="true">↗</span></a></li>
-                ))}
-              </ul>
-            </details>
-          )}
-          <p class="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[14px]">
-            <a class="hut-link" href="/blog/">All essays in one list</a>
-            <a class="hut-link" href={`${substack.publication}/subscribe`} target="_blank" rel="noopener">Get the next one by email ↗</a>
-          </p>
+          </ol>
         </div>
       </div>
-      <!-- House rules, pinned by the door -->
-      <aside class="hut-rules" aria-label="House rules">
-        <p class="font-mono text-[11px] uppercase tracking-[0.16em]">Hüttenordnung · house rules</p>
-        <ol>{hut.houseRules.map(r => <li>{r}</li>)}</ol>
-      </aside>
+      <p class="desk-links">
+        <a class="hut-link" href="/blog/">{rest > 0 ? `The whole correspondence (${posts.length})` : 'All essays in one list'}</a>
+        <a class="hut-link" href={`${substack.publication}/subscribe`} target="_blank" rel="noopener">Get the next letter by email ↗</a>
+      </p>
     </div>
   </div>
 </section>
@@ -160,32 +175,46 @@ const heights = [94, 82, 98, 76, 88, 90, 80, 86, 96, 78, 92];
   .hut-quote figcaption { margin-top: 12px; font-size: 12px; color: var(--cream-dim); }
   .hut-quote cite { font-style: italic; }
 
+  /* The bookcase: a dark recess between two side boards, a shelf with a lip */
   .hut-shelf-wrap { position: relative; }
-  .hut-shelf { display: flex; align-items: flex-end; gap: 6px; height: 230px; padding: 0 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .hut-case { position: relative; padding: 0 12px; background: linear-gradient(90deg, #3B2B1E, #4E3A29 4px, #3B2B1E 12px, transparent 12px, transparent calc(100% - 12px), #3B2B1E calc(100% - 12px), #4E3A29 calc(100% - 4px), #2A1F15); }
+  .hut-shelf { display: flex; align-items: flex-end; gap: 2px; height: 252px; padding: 24px 14px 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    background: linear-gradient(rgb(0 0 0 / .62), rgb(0 0 0 / .3) 40%, rgb(0 0 0 / .42)), #2A1F16; box-shadow: inset 0 14px 18px -8px rgb(0 0 0 / .7), inset 12px 0 16px -10px rgb(0 0 0 / .7), inset -12px 0 16px -10px rgb(0 0 0 / .7); }
   .hut-shelf::-webkit-scrollbar { display: none; }
-  .hut-plank { height: 14px; background: linear-gradient(#5A4330, #3B2B1E); box-shadow: 0 10px 18px -6px rgb(0 0 0 / .8); }
-  .hut-bookend { flex: 0 0 18px; height: 60%; background: #4A3727; clip-path: polygon(0 0, 100% 30%, 100% 100%, 0 100%); }
+  .hut-plank { position: relative; height: 18px; margin: 0 -2px;
+    background: linear-gradient(#6B5039 0 5px, #4A3726 5px 6px, #5A4330 6px, #3B2B1E); box-shadow: 0 14px 20px -8px rgb(0 0 0 / .85); }
+  .hut-plank::after { content: ''; position: absolute; inset: 6px 0 0; opacity: .5; background: repeating-linear-gradient(90deg, transparent 0 37px, rgb(0 0 0 / .18) 37px 38px, transparent 38px 91px, rgb(255 220 170 / .06) 91px 92px); }
+  .hut-bookend { flex: 0 0 20px; height: 62%; margin-left: 6px; background: linear-gradient(90deg, #5A4330, #3B2B1E); clip-path: polygon(0 0, 100% 30%, 100% 100%, 0 100%); }
+
+  /* A book: cloth over a rounded spine, foil bands at head and tail, title fitted at build */
   .hut-spine {
-    flex: 0 0 auto; width: 58px; height: var(--h); position: relative; cursor: pointer; scroll-snap-align: start;
-    display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 12px 0 10px;
-    color: var(--cream); border: 1px solid rgb(0 0 0 / .4); border-bottom: 0;
-    background-image: linear-gradient(90deg, rgb(255 255 255 / .10), transparent 18%, transparent 80%, rgb(0 0 0 / .3));
+    --ink: #EEDDB6; --foil: rgb(238 221 182 / .62);
+    flex: 0 0 var(--w); width: var(--w); height: var(--h); position: relative; cursor: pointer; scroll-snap-align: start;
+    display: flex; flex-direction: column; align-items: center; padding: 22px 0 12px; gap: 10px;
+    color: var(--ink); border-radius: 3px 3px 1px 1px;
+    background-image:
+      linear-gradient(90deg, rgb(0 0 0 / .5), rgb(0 0 0 / .12) 9%, rgb(255 255 255 / .14) 24%, rgb(255 255 255 / .04) 42%, rgb(0 0 0 / .06) 70%, rgb(0 0 0 / .46)),
+      linear-gradient(rgb(255 255 255 / .06), transparent 12%, transparent 88%, rgb(0 0 0 / .3)),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9 0.35' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.5 -0.22'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E");
+    box-shadow: 3px 0 6px -2px rgb(0 0 0 / .6), inset 0 1px 0 rgb(255 255 255 / .12);
     transition: transform .35s var(--ease-trail), box-shadow .35s;
   }
-  .hut-spine::before, .hut-spine::after { content: ''; position: absolute; left: 6px; right: 6px; height: 2px; background: rgb(255 230 180 / .45); }
-  .hut-spine::before { top: 30px; } .hut-spine::after { bottom: 44px; }
-  .hut-spine:hover { transform: translateY(-6px); }
-  @media (min-width: 768px) { .hut-spine { width: 50px; } .hut-shelf { gap: 5px; } }
-  .hut-spine[aria-expanded="true"] { transform: translateY(-18px); box-shadow: 0 0 0 2px var(--color-signal), 0 14px 30px -8px rgb(var(--lampc) / .5); }
-  .hut-spine--ridge { background-color: #7E241D; }
-  .hut-spine--alpine { background-color: #22426F; }
-  .hut-spine--signal { background-color: #B5871A; color: #1F1D1A; }
-  .hut-spine--lake { background-color: #33596B; }
-  .hut-spine--forest { background-color: #2A5440; }
-  .hut-spine-title { writing-mode: vertical-rl; rotate: 180deg; font: 400 17px/1.05 var(--font-heading); max-height: 72%; overflow: hidden; text-align: left; margin-top: 30px; }
-  .hut-spine-author { font: 500 9px/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
+  .hut-spine::before, .hut-spine::after { content: ''; position: absolute; left: 5px; right: 5px; height: 4px; border-block: 1px solid var(--foil); }
+  .hut-spine::before { top: 9px; } .hut-spine::after { bottom: 5px; }
+  .hut-spine:hover { transform: translateY(-8px); }
+  .hut-spine:focus-visible { outline: 2px solid var(--color-signal); outline-offset: 2px; }
+  .hut-spine[aria-expanded="true"] { transform: translateY(-18px); box-shadow: 0 0 0 2px var(--color-signal), 0 16px 30px -8px rgb(var(--lampc) / .5); }
+  .hut-spine--ridge { background-color: #7A231C; }
+  .hut-spine--alpine { background-color: #213F69; }
+  .hut-spine--signal { background-color: #B08218; --ink: #24190E; --foil: rgb(36 25 14 / .55); }
+  .hut-spine--lake { background-color: #2F5466; }
+  .hut-spine--forest { background-color: #284F3C; }
+  .hut-spine-title { flex: 1 1 auto; min-height: 0; writing-mode: vertical-rl; rotate: 180deg; font: 400 var(--fs)/1.1 var(--font-heading); white-space: nowrap; overflow: hidden; text-align: center; text-shadow: 0 -1px 0 rgb(0 0 0 / .45); }
+  .hut-spine--label .hut-spine-title { flex: 0 1 auto; padding: 9px 5px; background: rgb(0 0 0 / .32); box-shadow: inset 0 0 0 1px var(--foil), inset 0 0 0 3px rgb(0 0 0 / .32), inset 0 0 0 4px var(--foil); }
+  .hut-spine--signal.hut-spine--label .hut-spine-title { background: rgb(36 25 14 / .85); color: #EEDDB6; }
+  .hut-spine-author { flex: none; writing-mode: vertical-rl; rotate: 180deg; font: 500 8.5px/1 var(--font-mono); letter-spacing: .14em; opacity: .85; }
   .hut-spine[data-ungraded] .hut-stamp { border-style: dashed; opacity: .7; }
-  .hut-stamp { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid currentColor; font: 600 11px/1 var(--font-mono); }
+  .hut-stamp { flex: none; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid currentColor; font: 600 11px/1 var(--font-mono); }
 
   .hut-book { margin-top: 36px; padding: 26px 26px 28px; background: rgb(14 10 7 / .55); border: 1px solid rgb(255 230 180 / .18); }
   :global(html.js) .hut-book:not([data-open]) { display: none; }
@@ -205,59 +234,114 @@ const heights = [94, 82, 98, 76, 88, 90, 80, 86, 96, 78, 92];
   .hut-log a:hover .hut-log-title { color: #FFE8C2; text-decoration: underline; text-underline-offset: 4px; }
   .hut-log a > span:first-child { font-size: 12px; }
   .hut-ext { color: var(--color-trail-orange-dark); }
-  .hut-log--fresh a { grid-template-columns: 1fr; padding: 14px 0; }
   .hut-link { color: var(--color-trail-orange-dark); text-decoration: underline; text-underline-offset: 4px; }
   .hut-link:hover { color: #FFE8C2; }
 
-  .hut-bottom { margin-top: 48px; display: grid; gap: 32px; }
-  /* the stove corner: a 3D cast-iron stove (src/scripts/stove.ts), its fire lighting the essays */
-  /* the room is drawn wide (a corner needs width): the scene sits on top, the essays under it */
-  .hut-corner { --fire: .9; display: grid; gap: 8px; position: relative; padding: 0 26px 24px;
+  /* Quote and the house rules pinned beside it */
+  .hut-top { display: grid; gap: 28px; margin-bottom: 44px; }
+  .hut-top .hut-quote { margin: 0; }
+  @media (min-width: 1024px) { .hut-top { grid-template-columns: 1fr 230px; align-items: start; } }
+
+  /* The writing desk: a pool of lamp light on dark wood, a letter open, the envelopes beside it */
+  .hut-desk { margin-top: 52px; }
+  .desk { position: relative; margin-top: 16px; display: grid; gap: 28px; padding: 30px 28px 34px;
     background:
-      radial-gradient(ellipse 90% 40% at 50% 22%, rgb(255 130 50 / calc(var(--fire) * .2)), transparent 75%),
-      rgb(10 7 5 / .4);
-    border: 1px solid rgb(255 230 180 / .14); }
-  .hut-stove { position: relative; height: clamp(270px, 30vw, 380px); margin: 0 -26px; }
-  .hut-stove canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  .hut-corner[data-no-gl] { padding-top: 24px; }
-  .hut-corner[data-no-gl] .hut-stove { display: none; }
-  .hut-more { margin-top: 8px; }
-  .hut-more summary { cursor: pointer; padding: 10px 0; font: 500 12px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--color-trail-orange-dark); list-style: none; }
-  .hut-more summary::-webkit-details-marker { display: none; }
-  .hut-more summary::before { content: '+ '; }
-  .hut-more[open] summary::before { content: '− '; }
-  @media (min-width: 1024px) { .hut-bottom { grid-template-columns: 1fr 240px; } }
-  .hut-rules { align-self: start; padding: 18px 18px 16px; background: #EFE3C8; color: #2A2018; rotate: 1.5deg; box-shadow: 0 10px 22px -10px rgb(0 0 0 / .8); position: relative; }
+      radial-gradient(ellipse 70% 80% at 30% 35%, rgb(255 200 130 / .2), transparent 70%),
+      repeating-linear-gradient(0deg, transparent 0 63px, rgb(0 0 0 / .35) 63px 64px),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.09' numOctaves='4' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0.05 0 0 0 0 0.03 0 0 0 0 0.01 0 0 0 1.4 -0.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"),
+      linear-gradient(#3A2A1D, #2B1F15);
+    box-shadow: inset 0 1px 0 rgb(255 220 170 / .12), inset 0 -30px 40px -20px rgb(0 0 0 / .5), 0 30px 50px -30px rgb(0 0 0 / .9); }
+  @media (min-width: 900px) { .desk { grid-template-columns: minmax(0, 1fr) 240px; align-items: start; } }
+
+  .desk-letters { display: grid; }
+  .letter { --ink: #2A2018; grid-area: 1 / 1; position: relative; padding: 30px 30px 34px; color: var(--ink); rotate: -.7deg;
+    background: radial-gradient(ellipse at 30% 20%, rgb(255 250 235 / .5), transparent 60%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' seed='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.25 0 0 0 0 0.12 0 0 0 0.35 -0.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E"), #F2E8D2;
+    box-shadow: 0 1px 1px rgb(0 0 0 / .25), 0 18px 34px -14px rgb(0 0 0 / .85), 0 0 0 1px rgb(120 90 50 / .12);
+    clip-path: polygon(0 1%, 3% 0, 30% .6%, 55% 0, 80% .8%, 100% 0, 99.6% 40%, 100% 100%, 70% 99.4%, 40% 100%, 0 99.5%, .4% 60%); }
+  .letter::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(transparent 49.6%, rgb(120 90 50 / .1) 50%, transparent 50.4%); } /* the fold */
+  :global(html.js) .letter:not([data-open]) { visibility: hidden; }
+  .letter[data-open] { animation: letter-in .5s var(--ease-trail); }
+  @keyframes letter-in { from { opacity: 0; transform: translateY(14px) rotate(1.2deg); } }
+  .letter-place { font: italic 400 15px/1.3 var(--font-heading); color: rgb(42 32 24 / .7); text-align: right; }
+  .letter-title { margin-top: 26px; font: 400 clamp(30px, 4vw, 42px)/1.02 var(--font-heading); }
+  .letter-sub { margin-top: 12px; font: italic 400 20px/1.35 var(--font-heading); color: rgb(42 32 24 / .82); max-width: 30rem; }
+  .letter-body { margin-top: 22px; max-width: 34rem; font: 400 19px/30px var(--font-heading); color: rgb(42 32 24 / .9);
+    background: repeating-linear-gradient(transparent 0 29px, rgb(60 90 130 / .16) 29px 30px); }
+  .letter-body p + p { margin-top: 0; text-indent: 2em; }
+  .letter-body p:last-child::after { content: ' …'; color: rgb(42 32 24 / .5); }
+  .letter-dear { font-style: italic; }
+  .letter-meta { margin-top: 22px; font: 500 11px/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: rgb(42 32 24 / .6); }
+  .letter-read { display: inline-block; margin-top: 12px; font-size: 16px; color: #9A3E14; text-decoration: underline; text-underline-offset: 4px; }
+  .letter-read:hover { color: var(--ink); }
+  .letter-sign { margin-top: 28px; font: italic 400 30px/1 var(--font-heading); color: rgb(42 32 24 / .85); }
+  .letter-seal { position: absolute; right: 26px; bottom: 26px; width: 58px; height: 58px; display: grid; place-items: center; rotate: -12deg;
+    font: 400 18px/1 var(--font-heading); letter-spacing: .04em; color: rgb(255 210 190 / .75);
+    background: radial-gradient(circle at 38% 32%, #B23A2C, #8A1F17 55%, #6A140F);
+    border-radius: 46% 54% 50% 50% / 52% 48% 52% 48%;
+    box-shadow: inset 0 0 0 5px rgb(0 0 0 / .12), inset 0 0 0 7px rgb(255 160 140 / .14), 0 3px 6px rgb(0 0 0 / .45); text-shadow: 0 -1px 0 rgb(0 0 0 / .4); }
+
+  .desk-tray-label { font: 500 11px/1 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--cream-dim); margin-bottom: 12px; }
+  .envelopes { display: grid; gap: 10px; }
+  .envelopes li:nth-child(odd) .envelope { rotate: .5deg; } .envelopes li:nth-child(even) .envelope { rotate: -.4deg; }
+  .envelope { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 14px 14px 13px 16px; text-decoration: none; color: #2E2216;
+    background: linear-gradient(rgb(0 0 0 / .05), transparent 30%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' seed='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.25 0 0 0 0 0.12 0 0 0 0.35 -0.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E"), #D8C49C;
+    box-shadow: 0 1px 0 rgb(255 255 255 / .25) inset, 0 8px 14px -8px rgb(0 0 0 / .8); transition: transform .3s var(--ease-trail), box-shadow .3s, background-color .3s; }
+  .envelope::before { content: ''; position: absolute; inset: 0 0 auto; height: 22px; background: rgb(0 0 0 / .07); clip-path: polygon(0 0, 100% 0, 50% 100%); } /* the flap */
+  .envelope:hover { transform: translate(-4px, -2px); }
+  .envelope[aria-current="true"] { background-color: #EFE3C8; transform: translateX(-8px); box-shadow: 4px 0 0 var(--color-signal) inset, 0 10px 18px -8px rgb(0 0 0 / .85); }
+  .envelope[aria-current="true"]::before { opacity: 0; }
+  .env-date { grid-column: 1; font: 500 10.5px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: rgb(46 34 22 / .7); }
+  .env-title { grid-column: 1 / -1; font: 400 18px/1.15 var(--font-heading); }
+  .env-stamp { grid-column: 2; grid-row: 1 / span 1; width: 22px; height: 26px; display: grid; place-items: center; font-size: 10px; color: #F2E8D2; background: var(--color-ridge-red);
+    -webkit-mask: radial-gradient(circle 1.6px at 50% 50%, transparent 98%, #000) -1.6px -1.6px / 4px 4px, linear-gradient(#000, #000) 2px 2px / calc(100% - 4px) calc(100% - 4px) no-repeat;
+    mask: radial-gradient(circle 1.6px at 50% 50%, transparent 98%, #000) -1.6px -1.6px / 4px 4px, linear-gradient(#000, #000) 2px 2px / calc(100% - 4px) calc(100% - 4px) no-repeat; }
+  .desk-links { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 8px 26px; font-size: 14px; }
+  .hut-rules { justify-self: start; max-width: 260px; align-self: start; padding: 18px 18px 16px; background: #EFE3C8; color: #2A2018; rotate: 1.5deg; box-shadow: 0 10px 22px -10px rgb(0 0 0 / .8); position: relative; }
   .hut-rules::before { content: ''; position: absolute; top: -6px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--color-ridge-red); box-shadow: 0 2px 3px rgb(0 0 0 / .5); }
   .hut-rules ol { margin-top: 10px; list-style: decimal; padding-left: 18px; font-size: 14px; line-height: 1.45; }
   .hut-rules li + li { margin-top: 6px; }
 
   @media (max-width: 767px) {
-    .hut-shelf { height: 190px; margin: 0 -24px; padding: 0 24px; }
-    .hut-plank { margin: 0 -24px; }
-    .hut-spine { width: 52px; }
-    .hut-spine-title { font-size: 15px; }
+    .hut-case { margin: 0 -24px; }
     .hut-book { margin: 30px -10px 0; padding: 20px 18px 22px; }
     .hut-book-head { flex-direction: column-reverse; gap: 10px; }
     .hut-grade { flex-direction: row; max-width: none; rotate: -2deg; }
     .hut-grade b { width: 44px; height: 44px; font-size: 22px; }
     .hut-log a { grid-template-columns: 1fr auto; }
     .hut-log a > span:first-child { grid-column: 1 / -1; }
-    .hut-log--fresh a { grid-template-columns: 1fr; }
-    .hut-corner { padding: 0 18px 20px; margin: 0 -10px; }
-    .hut-stove { height: 270px; margin: 0 -18px; }
+    .desk { margin: 16px -12px 0; padding: 20px 14px 24px; gap: 22px; }
+    .letter { padding: 22px 18px 28px; rotate: -.4deg; }
+    .letter-title { margin-top: 18px; }
+    .letter-body { font-size: 17px; }
+    .letter-seal { width: 46px; height: 46px; font-size: 14px; right: 14px; bottom: 16px; }
+    .envelopes { gap: 8px; }
+    .envelope { padding: 11px 12px 11px 14px; }
+    .envelope[aria-current="true"] { transform: none; }
+    .envelope:hover { transform: none; }
+    .env-title { font-size: 17px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .hut-lamp, .hut-book[data-open] { animation: none; }
+    .hut-lamp, .hut-book[data-open], .letter[data-open] { animation: none; }
     .hut-spine { transition: none; }
   }
 </style>
 
 <script>
-  import { initStove } from '../scripts/stove';
-  const stoveCanvas = document.querySelector<HTMLCanvasElement>('[data-stove]');
-  const corner = document.querySelector<HTMLElement>('.hut-corner');
-  if (stoveCanvas && !initStove(stoveCanvas, corner ?? undefined)) corner?.setAttribute('data-no-gl', '');
+  // The desk: an envelope opens its letter on the desk (a modified click still opens Substack)
+  const envelopes = [...document.querySelectorAll<HTMLAnchorElement>('.envelope')];
+  envelopes.forEach(env => env.addEventListener('click', e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    if (env.getAttribute('aria-current') === 'true') return; // a second click on the open one goes to Substack
+    e.preventDefault();
+    envelopes.forEach(o => {
+      const on = o === env;
+      o.toggleAttribute('aria-current', on); if (on) o.setAttribute('aria-current', 'true');
+      document.getElementById(o.getAttribute('aria-controls')!)?.toggleAttribute('data-open', on);
+    });
+    if (matchMedia('(max-width: 899px)').matches) {
+      document.getElementById(env.getAttribute('aria-controls')!)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    }
+  }));
 
   // Pull a book off the shelf: one open at a time, the spine stays lifted
   const shelf = document.querySelector<HTMLElement>('.hut-shelf');

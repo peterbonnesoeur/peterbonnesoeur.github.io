@@ -1,5 +1,5 @@
 {
-  "_note": "The reading hut's shelf. Opinions in my own words; drafted from my Brainforest notes. grade: A = carry it up the hill, B = read it at the hut, C = leave it at the bottom. status: read | rereading | reading | next. essays: Substack slugs (the part after /p/) this book fed. grade '?' = on the shelf, not written up yet.",
+  "_note": "The reading hut's shelf, checked at build by src/data/hut.ts. To add a book, append {\"title\", \"author\"}: everything else is optional. grade: A = carry it up the hill, B = read it at the hut, C = leave it at the bottom, ? = not written up yet (default). status: read (default) | rereading | reading | next. spine: ridge | alpine | signal | lake | forest (picked for you if left out). essays: Substack slugs (the part after /p/) this book fed. Opinions in my own words.",
   "lamp": "The Courage to Be Disliked",
   "houseRules": [
     "No book on the shelf without a grade.",

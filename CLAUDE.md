@@ -54,11 +54,15 @@ Each homepage section is a standalone `.astro` component in `src/components/`:
 - `About.astro` — "Base Camp": photo card (click easter egg), facts
 - `ElevationTimeline.astro` — "The Ascent": one stop per role (crux card tied to a signpost on the slope), then "Roles in brief" (1–2 outcomes visible, rest behind "more"); reads `resume.json` (`crux`, `show`), bold via `renderBold()`
 - `Projects.astro` — "Summit register" as a Swiss signpost: one yellow arm per entry (tip white-red-white = publication, white-blue-white = certificate), the open entry beside the post (inline on phones); filterable by `category`
-- `ReadingHut.astro` — "The reading hut", a rest stop: always-evening wooden room, a shelf of graded books (`src/data/hut.json`, grade `?` = not written up yet), the essays each book fed and a stove corner with the Substack essays (`src/data/substack.json`, refreshed weekly by `.github/workflows/substack.yml`, which stops early when nothing is new)
+- `ReadingHut.astro` — "The reading hut", a rest stop: always-evening wooden room; a bookcase of graded books (`src/data/hut.json`, validated by `src/data/hut.ts`, grade `?` = not written up yet; spines are laid out from the title so any title fits) and a writing desk where the essays are letters: the newest open on paper with its first lines (`opening`), the others as envelopes that open on the desk (`src/data/substack.json`, refreshed weekly by `.github/workflows/substack.yml`, which stops early when nothing is new)
 - `Contact.astro` — "Gipfelbuch" summit book; the form opens a prefilled mailto
 - `SectionSign.astro` — yellow signpost section header; `TopoDivider.astro` — red-white-red trail blaze divider
 - `Terminal.astro` — hidden terminal overlay (backtick key)
 - `KonamiEgg.astro` — Konami code trail mode easter egg
+
+## Adding a book to the hut
+
+Append `{ "title": "…", "author": "…" }` to `books` in `src/data/hut.json`. Everything else is optional: `grade` (A/B/C/?, default ?), `status` (read/rereading/reading/next), `spine` colour (picked so neighbours differ), `year`, `kind`, `hook`, `take`, `stuck[]`, `essays[]` (Substack slugs). `npm run build` fails with the book and field named on a typo or unknown key; an unknown essay slug is skipped with a warning.
 
 ## Resume / Career Data
 
