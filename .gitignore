@@ -28,3 +28,9 @@ public/vendor/
 
 # before/after release reports
 before-after/
+
+# raw Strava exports: never commit (only the privacy-trimmed public/terrain/zurich-runs.bin ships)
+runs.json
+*.gpx
+*.fit
+*.tcx

@@ -123,7 +123,9 @@ French(native)  English(fluent)  German(meh)  Japanese(すみません)`,
       const out = result();
       if (out) addLine(out, false);
     } else {
-      addLine(`command not found: ${trimmed}. Type 'help' for available commands.`, false);
+      // what the visitor typed is shown as text, never parsed as HTML
+      const safe = trimmed.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+      addLine(`command not found: ${safe}. Type 'help' for available commands.`, false);
     }
   }
 

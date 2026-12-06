@@ -29,7 +29,9 @@ async function page(limit, cursor) {
   return res.json();
 }
 
-const keep = p => p.audience === 'everyone' && p.type === 'newsletter' && !p.is_draft && (p.wordcount ?? 0) >= MIN_WORDS;
+// Only https links ever reach an href on the site
+const safeUrl = u => typeof u === 'string' && /^https:\/\//.test(u);
+const keep = p => safeUrl(p.canonical_url) && p.audience === 'everyone' && p.type === 'newsletter' && !p.is_draft && (p.wordcount ?? 0) >= MIN_WORDS;
 // The first sentences of the essay, cut at a sentence end: the opening of the letter on the desk
 const opening = (text = '', max = 300) => {
   const t = String(text).replace(/\s+/g, ' ').trim();
