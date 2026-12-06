@@ -128,11 +128,15 @@
       "author": "François Kersaudy",
       "year": null,
       "status": "read",
-      "grade": "?",
+      "grade": "A",
       "spine": "forest",
-      "hook": "",
-      "take": "",
-      "stuck": [],
+      "hook": "Wrong often, right when it counted.",
+      "take": "An impressive guy, flaws included: Gallipoli, the gold standard and his views on empire sit next to 1940. What stays with me is the stubbornness and the work rate, and how he moved a country with words. He was written off for a decade and kept warning when nobody wanted to hear it. The courage to be disliked, in practice.",
+      "stuck": [
+        "Failure isn't final: the wilderness years came before 1940",
+        "The courage to be unpopular",
+        "Hobbies as fuel: painting, bricklaying"
+      ],
       "essays": []
     },
     {
