@@ -11,12 +11,10 @@ npm run dev      # Start dev server (copies tool libraries to public/vendor firs
 npm run build    # Build static site to dist/
 npm run preview  # Preview built site locally
 python3 scripts/build-terrain.py <tile_dir>   # rebuild the Zürich heightmap (rarely)
-python3 scripts/build-runs.py <runs.json>     # redraw Strava runs (see docs/strava.md)
+python3 scripts/build-runs.py <runs.json>     # redraw Strava runs (keep runs.json outside the repo)
 python3 scripts/build-route.py                # redraw the home route
 node scripts/fetch-substack.mjs               # refresh src/data/substack.json (weekly by .github/workflows/substack.yml; --force to rewrite)
 ```
-
-Before/after check for a release: `.claude/skills/before-after-release/` (SKILL.md + compare.mjs).
 
 Push to `main` triggers automatic GitHub Actions deploy.
 
@@ -27,7 +25,7 @@ Push to `main` triggers automatic GitHub Actions deploy.
 - **Tailwind v4** loaded via `@tailwindcss/vite` Vite plugin, NOT PostCSS
 - **Content Collections** for blog (MDX) and projects (Markdown), schemas defined with Zod in `src/content.config.ts`
 - **Dark mode** via `html.dark` class, toggled by `ThemeToggle.astro`, persisted in `localStorage`
-- **Map Room journey** (`MapRoom.astro` + `src/scripts/map-room/`): raw WebGL2 relief of Zürich. The hero draws it in stages as you scroll (contours → shading → hachures/lake → lift into a 3D model → marked route). Then it docks, driven by scroll (`dockWindow()` in `map-room.ts`): on desktop into the left 44 % beside the text column, on phones into a strip under the nav whose lower edge rides the top of the incoming page. The canvas never resizes: a `clip-path` on `.map-fixed` plus an off-axis projection draw only the window (`html[data-docking]`, `[data-docked]`, `--dock`, `--strip-bottom`). Docked, the camera flies between `[data-cam]` anchors (base camp, career stops `wp:N`, ridge, the reading hut, Felsenegg); `[data-dusk]` (the hut) turns the map to night while it is on screen. Content sits on `.sheet` paper panels. Renders only on change (0 fps at rest). No WebGL → poster + `html.no-journey`; reduced motion → static. The A/B/C layout review is closed: see `docs/proposals.md`
+- **Map Room journey** (`MapRoom.astro` + `src/scripts/map-room/`): raw WebGL2 relief of Zürich. The hero draws it in stages as you scroll (contours → shading → hachures/lake → lift into a 3D model → marked route). Then it docks, driven by scroll (`dockWindow()` in `map-room.ts`): on desktop into the left 44 % beside the text column, on phones into a strip under the nav whose lower edge rides the top of the incoming page. The canvas never resizes: a `clip-path` on `.map-fixed` plus an off-axis projection draw only the window (`html[data-docking]`, `[data-docked]`, `--dock`, `--strip-bottom`). Docked, the camera flies between `[data-cam]` anchors (base camp, career stops `wp:N`, ridge, the reading hut, Felsenegg); `[data-dusk]` (the hut) turns the map to night while it is on screen. Content sits on `.sheet` paper panels. Renders only on change (0 fps at rest). No WebGL → poster + `html.no-journey`; reduced motion → static.
 - Overlays placed from the 3D projection: map labels, career signposts, the walker (a white-red-white blaze), the leader line, and the trail index (built from `[data-stop]` anchors with ids; on phones a "current stop" plate on the map strip that opens the list)
 - Home route: `terrain.json` `route` from `scripts/build-route.py` (hand-placed HB → Uto Kulm → Felsenegg, ridge snapped to the crest; not GPS), marked the Swiss way: yellow (Wanderweg) to Triemli, white-red-white (Bergwanderweg) up the hill
 - Terrain data: `public/terrain/zurich-dem.png` (heights in R/G, lake signed distance in B) + `src/data/terrain.json` (bounds, labels, route, Strava summary). Strava runs: `public/terrain/zurich-runs.bin` (line geometry, privacy-trimmed, no dates), drawn in lake-ink blue as "nerves" that fire one after another; never commit raw runs
@@ -102,7 +100,7 @@ order: 7             # lower = appears first
 ## Design System: "Map Room"
 
 A Swiss survey sheet: paper, ink, contour brown, lake blue, trail-blaze red, signpost yellow.
-Design rationale: `docs/revamp-assessment.md`. All tokens in `src/styles/global.css` `@theme`:
+All tokens in `src/styles/global.css` `@theme`:
 - **Backgrounds**: `parchment` (light) / `night` (dark, "read by headlamp")
 - **Cards**: `warm-white` / `campfire`, borders `stone` / `campfire-border` (square corners, hairlines)
 - **Text**: `slate` / `moonstone` (ink), `graphite` / `dim` (secondary); `pencil` for decoration only
