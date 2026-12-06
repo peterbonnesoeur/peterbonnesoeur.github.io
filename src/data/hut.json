@@ -96,11 +96,15 @@
       "author": "Dale Carnegie",
       "year": null,
       "status": "rereading",
-      "grade": "?",
+      "grade": "A",
       "spine": "signal",
-      "hook": "",
-      "take": "",
-      "stuck": [],
+      "hook": "Be interested, not interesting. Still true since 1936.",
+      "take": "A refresher I go back to every few years, and every time I'm surprised how little has aged. Written in 1936, it still describes the meetings I sit in: people open up when you're curious about them, remember their name and let them keep their dignity when they're wrong.",
+      "stuck": [
+        "Be genuinely interested in other people",
+        "A person's name matters to them",
+        "Let the other person save face"
+      ],
       "essays": []
     },
     {
