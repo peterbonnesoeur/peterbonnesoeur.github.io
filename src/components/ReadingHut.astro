@@ -91,7 +91,7 @@ const heights = [94, 82, 98, 76, 88, 90, 80, 86, 96, 78, 92];
     <div class="hut-bottom">
       <!-- The stove corner: the essays, refreshed weekly from Substack -->
       <div class="hut-corner">
-        <div class="hut-stove" aria-hidden="true"><i class="hut-pipe"></i><i class="hut-fire"></i></div>
+        <div class="hut-stove" aria-hidden="true"><canvas data-stove></canvas></div>
         <div class="min-w-0">
           <p class="eyebrow hut-eyebrow">By the stove · essays</p>
           <p class="hut-dim text-[14px] mt-1">Where the books went next. Written without a model holding the pen.</p>
@@ -137,8 +137,12 @@ const heights = [94, 82, 98, 76, 88, 90, 80, 86, 96, 78, 92];
     --wood: #2A2018; --wood-2: #231A13; --cream: #F1E6D2; --cream-dim: #C2B39B; --lampc: 255 196 120;
     position: relative; overflow: clip; color: var(--cream);
     background:
-      repeating-linear-gradient(90deg, rgb(0 0 0 / .0) 0 118px, rgb(0 0 0 / .28) 118px 120px),
-      repeating-linear-gradient(90deg, var(--wood) 0 60px, var(--wood-2) 60px 120px);
+      /* Täfer: vertical pine boards with a groove, uneven tones, real grain */
+      repeating-linear-gradient(90deg, rgb(0 0 0 / .45) 0 2px, rgb(255 220 170 / .05) 2px 3px, transparent 3px 132px),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='600'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.08 0.004' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.06 0 0 0 0 0.035 0 0 0 0 0.015 0 0 0 1.5 -0.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"),
+      repeating-linear-gradient(90deg, rgb(255 200 140 / .035) 0 132px, transparent 132px 264px, rgb(0 0 0 / .08) 264px 396px),
+      repeating-linear-gradient(90deg, transparent 0 220px, rgb(255 190 120 / .03) 220px 440px, transparent 440px 572px),
+      linear-gradient(var(--wood), var(--wood-2));
     border: 1px solid #0F0B08; box-shadow: 0 40px 80px -40px rgb(0 0 0 / .8), inset 0 0 120px rgb(0 0 0 / .55);
   }
   .hut-lamp {
@@ -206,15 +210,17 @@ const heights = [94, 82, 98, 76, 88, 90, 80, 86, 96, 78, 92];
   .hut-link:hover { color: #FFE8C2; }
 
   .hut-bottom { margin-top: 48px; display: grid; gap: 32px; }
-  /* the stove corner: a cast-iron stove, its window lit */
-  .hut-corner { display: grid; grid-template-columns: 74px 1fr; gap: 22px; padding: 22px 22px 24px 18px; position: relative;
-    background: radial-gradient(ellipse at 36px 78%, rgb(255 140 60 / .22), transparent 55%), rgb(10 7 5 / .45); border: 1px solid rgb(255 230 180 / .14); }
-  .hut-stove { position: relative; width: 74px; height: 96px; margin-top: 70px; background: linear-gradient(#2B2724, #171513); border: 2px solid #0C0A09; border-radius: 4px 4px 2px 2px; box-shadow: 0 12px 20px -10px rgb(0 0 0 / .9); }
-  .hut-stove::after { content: ''; position: absolute; left: -6px; right: -6px; top: -8px; height: 8px; background: #1E1B19; border: 2px solid #0C0A09; }
-  .hut-pipe { position: absolute; left: 26px; width: 14px; bottom: 100%; height: 70px; margin-bottom: 8px; background: linear-gradient(90deg, #1A1816, #34302C, #1A1816); }
-  .hut-fire { position: absolute; left: 12px; right: 12px; top: 26px; height: 40px; border: 2px solid #0C0A09; border-radius: 18px 18px 3px 3px;
-    background: radial-gradient(ellipse at 50% 100%, #FFD27A, #F08A2C 45%, #8A2A0E 80%); box-shadow: 0 0 22px 6px rgb(255 140 60 / .45); animation: fire 2.4s ease-in-out infinite; }
-  @keyframes fire { 0%, 100% { filter: brightness(1); } 30% { filter: brightness(1.18); } 55% { filter: brightness(.9); } 80% { filter: brightness(1.1); } }
+  /* the stove corner: a 3D cast-iron stove (src/scripts/stove.ts), its fire lighting the essays */
+  /* the room is drawn wide (a corner needs width): the scene sits on top, the essays under it */
+  .hut-corner { --fire: .9; display: grid; gap: 8px; position: relative; padding: 0 26px 24px;
+    background:
+      radial-gradient(ellipse 90% 40% at 50% 22%, rgb(255 130 50 / calc(var(--fire) * .2)), transparent 75%),
+      rgb(10 7 5 / .4);
+    border: 1px solid rgb(255 230 180 / .14); }
+  .hut-stove { position: relative; height: clamp(270px, 30vw, 380px); margin: 0 -26px; }
+  .hut-stove canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .hut-corner[data-no-gl] { padding-top: 24px; }
+  .hut-corner[data-no-gl] .hut-stove { display: none; }
   .hut-more { margin-top: 8px; }
   .hut-more summary { cursor: pointer; padding: 10px 0; font: 500 12px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--color-trail-orange-dark); list-style: none; }
   .hut-more summary::-webkit-details-marker { display: none; }
@@ -238,18 +244,21 @@ const heights = [94, 82, 98, 76, 88, 90, 80, 86, 96, 78, 92];
     .hut-log a { grid-template-columns: 1fr auto; }
     .hut-log a > span:first-child { grid-column: 1 / -1; }
     .hut-log--fresh a { grid-template-columns: 1fr; }
-    .hut-corner { grid-template-columns: 1fr; padding: 18px; }
-    .hut-stove { position: absolute; right: 16px; top: 14px; margin: 0; width: 46px; height: 60px; }
-    .hut-pipe { left: 16px; width: 10px; height: 22px; }
-    .hut-fire { left: 8px; right: 8px; top: 16px; height: 24px; }
+    .hut-corner { padding: 0 18px 20px; margin: 0 -10px; }
+    .hut-stove { height: 270px; margin: 0 -18px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .hut-lamp, .hut-book[data-open], .hut-fire { animation: none; }
+    .hut-lamp, .hut-book[data-open] { animation: none; }
     .hut-spine { transition: none; }
   }
 </style>
 
 <script>
+  import { initStove } from '../scripts/stove';
+  const stoveCanvas = document.querySelector<HTMLCanvasElement>('[data-stove]');
+  const corner = document.querySelector<HTMLElement>('.hut-corner');
+  if (stoveCanvas && !initStove(stoveCanvas, corner ?? undefined)) corner?.setAttribute('data-no-gl', '');
+
   // Pull a book off the shelf: one open at a time, the spine stays lifted
   const shelf = document.querySelector<HTMLElement>('.hut-shelf');
   const spines = [...document.querySelectorAll<HTMLButtonElement>('.hut-spine')];
