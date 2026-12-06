@@ -33,6 +33,8 @@ Push to `main` triggers automatic GitHub Actions deploy.
 - Terrain data: `public/terrain/zurich-dem.png` (heights in R/G, lake signed distance in B) + `src/data/terrain.json` (bounds, labels, route, Strava summary). Strava runs: `public/terrain/zurich-runs.bin` (line geometry, privacy-trimmed, no dates), drawn in lake-ink blue as "nerves" that fire one after another; never commit raw runs
 - Fonts are self-hosted via `@fontsource` (Instrument Serif, Inter Variable, JetBrains Mono); tool libraries (pdf.js 3.11.174, ExcelJS 4.4.0, marked) are copied from `node_modules` to `public/vendor` by `scripts/copy-vendor.mjs`: no CDN
 
+- `/blog/` is the essay archive: Substack essays (out-links) and posts from `src/content/blog`, newest first; not in the nav (the hut links to it)
+
 ## Key Files
 
 | What | Where |
@@ -48,11 +50,11 @@ Push to `main` triggers automatic GitHub Actions deploy.
 
 Each homepage section is a standalone `.astro` component in `src/components/`:
 - `MapRoom.astro` — the hero (title cartouche, stage legend) plus the fixed map layer and trail index
-- `Nav.astro` — top bar; on phones a full-screen menu sheet kept outside `<nav>` (the bar's backdrop blur would trap a fixed child)
+- `Nav.astro` — top bar (About, Experience, Projects, Hut → `/#hut`, Tools, Contact); on phones a full-screen menu sheet kept outside `<nav>` (the bar's backdrop blur would trap a fixed child)
 - `About.astro` — "Base Camp": photo card (click easter egg), facts
 - `ElevationTimeline.astro` — "The Ascent": one stop per role (crux card tied to a signpost on the slope), then "Roles in brief" (1–2 outcomes visible, rest behind "more"); reads `resume.json` (`crux`, `show`), bold via `renderBold()`
 - `Projects.astro` — "Summit register" as a Swiss signpost: one yellow arm per entry (tip white-red-white = publication, white-blue-white = certificate), the open entry beside the post (inline on phones); filterable by `category`
-- `ReadingHut.astro` — "The reading hut", a rest stop: always-evening wooden room, a shelf of graded books (`src/data/hut.json`, grade `?` = not written up yet), the essays each book fed and the latest Substack posts (`src/data/substack.json`, refreshed weekly by `.github/workflows/substack.yml`, which stops early when nothing is new)
+- `ReadingHut.astro` — "The reading hut", a rest stop: always-evening wooden room, a shelf of graded books (`src/data/hut.json`, grade `?` = not written up yet), the essays each book fed and a stove corner with the Substack essays (`src/data/substack.json`, refreshed weekly by `.github/workflows/substack.yml`, which stops early when nothing is new)
 - `Contact.astro` — "Gipfelbuch" summit book; the form opens a prefilled mailto
 - `SectionSign.astro` — yellow signpost section header; `TopoDivider.astro` — red-white-red trail blaze divider
 - `Terminal.astro` — hidden terminal overlay (backtick key)

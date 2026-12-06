@@ -15,11 +15,12 @@ const posts: Post[] = substack.posts;
 const bySlug = new Map(posts.map(p => [p.url.split('/p/')[1], p]));
 const fmt = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const grades: Record<string, string> = { A: 'Carry it up the hill', B: 'Read it at the hut', C: 'Leave it at the bottom', '?': 'Not graded yet' };
-const status: Record<string, string> = { read: 'Read', reading: 'On the table', next: 'Next up' };
+const status: Record<string, string> = { read: 'Read', rereading: 'Read · going over it again', reading: 'On the table', next: 'Next up' };
 const books = hut.books;
 const lampIndex = Math.max(0, books.findIndex(b => b.title === hut.lamp));
 const lamp = books[lampIndex];
-const fresh = posts.slice(0, 3);
+const near = posts.slice(0, 4);
+const far = posts.slice(4);
 const heights = [94, 82, 98, 76, 88, 90, 80, 86, 96, 78, 92];
 ---
 
@@ -27,7 +28,7 @@ const heights = [94, 82, 98, 76, 88, 90, 80, 86, 96, 78, 92];
   <div class="hut-lamp" aria-hidden="true"></div>
   <div class="relative px-6 pt-16 pb-14">
     <SectionSign waypoint="R" place="Rest stop" time="4 min" title="The reading hut" id="hut-title"
-      lede="Take your boots off. Every book on this shelf changed how I work or how I see people, or it wouldn't be here. The stove is lit every Friday: that's when a new essay comes out." />
+      lede="Take your boots off. Every book on this shelf changed how I work or how I see people, or it wouldn't be here. What they started, I finished by the stove, in essays." />
 
     <!-- On the table tonight -->
     <figure class="hut-quote">
@@ -88,24 +89,38 @@ const heights = [94, 82, 98, 76, 88, 90, 80, 86, 96, 78, 92];
     })}
 
     <div class="hut-bottom">
-      <!-- Fresh from the stove: refreshed weekly from Substack -->
-      <div>
-        <p class="eyebrow hut-eyebrow">Fresh from the stove · every Friday</p>
-        <ul class="hut-log hut-log--fresh">
-          {fresh.map(p => (
-            <li>
-              <a href={p.url} target="_blank" rel="noopener">
-                <span class="font-mono hut-dim">{fmt(p.date)} · {p.minutes} min</span>
-                <span class="hut-log-title font-heading text-xl">{p.title}</span>
-                {p.subtitle && <span class="hut-dim text-[14px]">{p.subtitle}</span>}
-              </a>
-            </li>
-          ))}
-        </ul>
-        <p class="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[14px]">
-          <a class="hut-link" href={substack.publication} target="_blank" rel="noopener">All {posts.length} essays on Substack ↗</a>
-          <a class="hut-link" href={`${substack.publication}/subscribe`} target="_blank" rel="noopener">Get Friday's essay by email ↗</a>
-        </p>
+      <!-- The stove corner: the essays, refreshed weekly from Substack -->
+      <div class="hut-corner">
+        <div class="hut-stove" aria-hidden="true"><i class="hut-pipe"></i><i class="hut-fire"></i></div>
+        <div class="min-w-0">
+          <p class="eyebrow hut-eyebrow">By the stove · essays</p>
+          <p class="hut-dim text-[14px] mt-1">Where the books went next. Written without a model holding the pen.</p>
+          <ul class="hut-log hut-log--fresh">
+            {near.map(p => (
+              <li>
+                <a href={p.url} target="_blank" rel="noopener">
+                  <span class="font-mono hut-dim">{fmt(p.date)} · {p.minutes} min</span>
+                  <span class="hut-log-title font-heading text-xl">{p.title}</span>
+                  {p.subtitle && <span class="hut-dim text-[14px]">{p.subtitle}</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+          {far.length > 0 && (
+            <details class="hut-more">
+              <summary>More by the fire ({far.length})</summary>
+              <ul class="hut-log">
+                {far.map(p => (
+                  <li><a href={p.url} target="_blank" rel="noopener"><span class="font-mono hut-dim">{fmt(p.date)}</span><span class="hut-log-title">{p.title}</span><span class="hut-ext" aria-hidden="true">↗</span></a></li>
+                ))}
+              </ul>
+            </details>
+          )}
+          <p class="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[14px]">
+            <a class="hut-link" href="/blog/">All essays in one list</a>
+            <a class="hut-link" href={`${substack.publication}/subscribe`} target="_blank" rel="noopener">Get the next one by email ↗</a>
+          </p>
+        </div>
       </div>
       <!-- House rules, pinned by the door -->
       <aside class="hut-rules" aria-label="House rules">
@@ -191,6 +206,20 @@ const heights = [94, 82, 98, 76, 88, 90, 80, 86, 96, 78, 92];
   .hut-link:hover { color: #FFE8C2; }
 
   .hut-bottom { margin-top: 48px; display: grid; gap: 32px; }
+  /* the stove corner: a cast-iron stove, its window lit */
+  .hut-corner { display: grid; grid-template-columns: 74px 1fr; gap: 22px; padding: 22px 22px 24px 18px; position: relative;
+    background: radial-gradient(ellipse at 36px 78%, rgb(255 140 60 / .22), transparent 55%), rgb(10 7 5 / .45); border: 1px solid rgb(255 230 180 / .14); }
+  .hut-stove { position: relative; width: 74px; height: 96px; margin-top: 70px; background: linear-gradient(#2B2724, #171513); border: 2px solid #0C0A09; border-radius: 4px 4px 2px 2px; box-shadow: 0 12px 20px -10px rgb(0 0 0 / .9); }
+  .hut-stove::after { content: ''; position: absolute; left: -6px; right: -6px; top: -8px; height: 8px; background: #1E1B19; border: 2px solid #0C0A09; }
+  .hut-pipe { position: absolute; left: 26px; width: 14px; bottom: 100%; height: 70px; margin-bottom: 8px; background: linear-gradient(90deg, #1A1816, #34302C, #1A1816); }
+  .hut-fire { position: absolute; left: 12px; right: 12px; top: 26px; height: 40px; border: 2px solid #0C0A09; border-radius: 18px 18px 3px 3px;
+    background: radial-gradient(ellipse at 50% 100%, #FFD27A, #F08A2C 45%, #8A2A0E 80%); box-shadow: 0 0 22px 6px rgb(255 140 60 / .45); animation: fire 2.4s ease-in-out infinite; }
+  @keyframes fire { 0%, 100% { filter: brightness(1); } 30% { filter: brightness(1.18); } 55% { filter: brightness(.9); } 80% { filter: brightness(1.1); } }
+  .hut-more { margin-top: 8px; }
+  .hut-more summary { cursor: pointer; padding: 10px 0; font: 500 12px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--color-trail-orange-dark); list-style: none; }
+  .hut-more summary::-webkit-details-marker { display: none; }
+  .hut-more summary::before { content: '+ '; }
+  .hut-more[open] summary::before { content: '− '; }
   @media (min-width: 1024px) { .hut-bottom { grid-template-columns: 1fr 240px; } }
   .hut-rules { align-self: start; padding: 18px 18px 16px; background: #EFE3C8; color: #2A2018; rotate: 1.5deg; box-shadow: 0 10px 22px -10px rgb(0 0 0 / .8); position: relative; }
   .hut-rules::before { content: ''; position: absolute; top: -6px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--color-ridge-red); box-shadow: 0 2px 3px rgb(0 0 0 / .5); }
@@ -209,9 +238,13 @@ const heights = [94, 82, 98, 76, 88, 90, 80, 86, 96, 78, 92];
     .hut-log a { grid-template-columns: 1fr auto; }
     .hut-log a > span:first-child { grid-column: 1 / -1; }
     .hut-log--fresh a { grid-template-columns: 1fr; }
+    .hut-corner { grid-template-columns: 1fr; padding: 18px; }
+    .hut-stove { position: absolute; right: 16px; top: 14px; margin: 0; width: 46px; height: 60px; }
+    .hut-pipe { left: 16px; width: 10px; height: 22px; }
+    .hut-fire { left: 8px; right: 8px; top: 16px; height: 24px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .hut-lamp, .hut-book[data-open] { animation: none; }
+    .hut-lamp, .hut-book[data-open], .hut-fire { animation: none; }
     .hut-spine { transition: none; }
   }
 </style>

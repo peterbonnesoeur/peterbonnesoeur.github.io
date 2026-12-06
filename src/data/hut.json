@@ -1,10 +1,10 @@
 {
-  "_note": "The reading hut's shelf. Opinions in my own words; drafted from my Brainforest notes. grade: A = carry it up the hill, B = read it at the hut, C = leave it at the bottom. status: read | reading | next. essays: Substack slugs (the part after /p/) this book fed. grade '?' = on the shelf, not written up yet.",
+  "_note": "The reading hut's shelf. Opinions in my own words; drafted from my Brainforest notes. grade: A = carry it up the hill, B = read it at the hut, C = leave it at the bottom. status: read | rereading | reading | next. essays: Substack slugs (the part after /p/) this book fed. grade '?' = on the shelf, not written up yet.",
   "lamp": "The Courage to Be Disliked",
   "houseRules": [
     "No book on the shelf without a grade.",
     "If it didn't change how I work or how I see people, it goes back down the hill.",
-    "The essays are written by me, not by a model. A new one every Friday."
+    "The essays by the stove are written by me, not by a model."
   ],
   "books": [
     {
@@ -95,7 +95,7 @@
       "title": "How to Win Friends and Influence People",
       "author": "Dale Carnegie",
       "year": null,
-      "status": "reading",
+      "status": "rereading",
       "grade": "?",
       "spine": "signal",
       "hook": "",
@@ -107,7 +107,7 @@
       "title": "Man's Search for Meaning",
       "author": "Viktor E. Frankl",
       "year": null,
-      "status": "reading",
+      "status": "rereading",
       "grade": "?",
       "spine": "ridge",
       "hook": "",
