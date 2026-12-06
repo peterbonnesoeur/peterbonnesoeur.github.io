@@ -13,6 +13,7 @@ npm run preview  # Preview built site locally
 python3 scripts/build-terrain.py <tile_dir>   # rebuild the Zürich heightmap (rarely)
 python3 scripts/build-runs.py <runs.json>     # redraw Strava runs (see docs/strava.md)
 python3 scripts/build-route.py                # redraw the home route
+node scripts/fetch-substack.mjs               # refresh src/data/substack.json (weekly by .github/workflows/substack.yml; --force to rewrite)
 ```
 
 Before/after check for a release: `.claude/skills/before-after-release/` (SKILL.md + compare.mjs).
@@ -26,7 +27,7 @@ Push to `main` triggers automatic GitHub Actions deploy.
 - **Tailwind v4** loaded via `@tailwindcss/vite` Vite plugin, NOT PostCSS
 - **Content Collections** for blog (MDX) and projects (Markdown), schemas defined with Zod in `src/content.config.ts`
 - **Dark mode** via `html.dark` class, toggled by `ThemeToggle.astro`, persisted in `localStorage`
-- **Map Room journey** (`MapRoom.astro` + `src/scripts/map-room/`): raw WebGL2 relief of Zürich. The hero draws it in stages as you scroll (contours → shading → hachures/lake → lift into a 3D model → marked route). Then it docks, driven by scroll (`dockWindow()` in `map-room.ts`): on desktop into the left 44 % beside the text column, on phones into a strip under the nav whose lower edge rides the top of the incoming page. The canvas never resizes: a `clip-path` on `.map-fixed` plus an off-axis projection draw only the window (`html[data-docking]`, `[data-docked]`, `--dock`, `--strip-bottom`). Docked, the camera flies between `[data-cam]` anchors (base camp, career stops `wp:N`, ridge, Felsenegg). Content sits on `.sheet` paper panels. Renders only on change (0 fps at rest). No WebGL → poster + `html.no-journey`; reduced motion → static. The A/B/C layout review is closed: see `docs/proposals.md`
+- **Map Room journey** (`MapRoom.astro` + `src/scripts/map-room/`): raw WebGL2 relief of Zürich. The hero draws it in stages as you scroll (contours → shading → hachures/lake → lift into a 3D model → marked route). Then it docks, driven by scroll (`dockWindow()` in `map-room.ts`): on desktop into the left 44 % beside the text column, on phones into a strip under the nav whose lower edge rides the top of the incoming page. The canvas never resizes: a `clip-path` on `.map-fixed` plus an off-axis projection draw only the window (`html[data-docking]`, `[data-docked]`, `--dock`, `--strip-bottom`). Docked, the camera flies between `[data-cam]` anchors (base camp, career stops `wp:N`, ridge, the reading hut, Felsenegg); `[data-dusk]` (the hut) turns the map to night while it is on screen. Content sits on `.sheet` paper panels. Renders only on change (0 fps at rest). No WebGL → poster + `html.no-journey`; reduced motion → static. The A/B/C layout review is closed: see `docs/proposals.md`
 - Overlays placed from the 3D projection: map labels, career signposts, the walker (a white-red-white blaze), the leader line, and the trail index (built from `[data-stop]` anchors with ids; on phones a "current stop" plate on the map strip that opens the list)
 - Home route: `terrain.json` `route` from `scripts/build-route.py` (hand-placed HB → Uto Kulm → Felsenegg, ridge snapped to the crest; not GPS), marked the Swiss way: yellow (Wanderweg) to Triemli, white-red-white (Bergwanderweg) up the hill
 - Terrain data: `public/terrain/zurich-dem.png` (heights in R/G, lake signed distance in B) + `src/data/terrain.json` (bounds, labels, route, Strava summary). Strava runs: `public/terrain/zurich-runs.bin` (line geometry, privacy-trimmed, no dates), drawn in lake-ink blue as "nerves" that fire one after another; never commit raw runs
@@ -51,6 +52,7 @@ Each homepage section is a standalone `.astro` component in `src/components/`:
 - `About.astro` — "Base Camp": photo card (click easter egg), facts
 - `ElevationTimeline.astro` — "The Ascent": one stop per role (crux card tied to a signpost on the slope), then "Roles in brief" (1–2 outcomes visible, rest behind "more"); reads `resume.json` (`crux`, `show`), bold via `renderBold()`
 - `Projects.astro` — "Summit register" as a Swiss signpost: one yellow arm per entry (tip white-red-white = publication, white-blue-white = certificate), the open entry beside the post (inline on phones); filterable by `category`
+- `ReadingHut.astro` — "The reading hut", a rest stop: always-evening wooden room, a shelf of graded books (`src/data/hut.json`, grade `?` = not written up yet), the essays each book fed and the latest Substack posts (`src/data/substack.json`, refreshed weekly by `.github/workflows/substack.yml`, which stops early when nothing is new)
 - `Contact.astro` — "Gipfelbuch" summit book; the form opens a prefilled mailto
 - `SectionSign.astro` — yellow signpost section header; `TopoDivider.astro` — red-white-red trail blaze divider
 - `Terminal.astro` — hidden terminal overlay (backtick key)

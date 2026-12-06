@@ -5,12 +5,13 @@ import About from '../components/About.astro';
 import ElevationTimeline from '../components/ElevationTimeline.astro';
 import Projects from '../components/Projects.astro';
 import Contact from '../components/Contact.astro';
+import ReadingHut from '../components/ReadingHut.astro';
 import Terminal from '../components/Terminal.astro';
 import KonamiEgg from '../components/KonamiEgg.astro';
 import resume from '../data/resume.json';
 
 // After the hero the map docks beside the text (a strip above it on phones) and follows
-// the [data-cam] stops below: base camp, the career climb, the ridge, Felsenegg.
+// the [data-cam] stops below: base camp, the career climb, the ridge, the reading hut, Felsenegg.
 
 const site = 'https://www.maximebonnesoeur.ovh/';
 const jsonLd = {
@@ -32,6 +33,8 @@ const jsonLd = {
         'https://github.com/peterbonnesoeur',
         'https://huggingface.co/peterbonnesoeur',
         'https://kaggle.com/peterbonnesoeur',
+        'https://maximebonnesoeur.substack.com',
+        'https://substack.com/@maximebonnesoeur',
       ],
     },
     { '@type': 'WebSite', '@id': `${site}#site`, url: site, name: 'Maxime Bonnesoeur', publisher: { '@id': `${site}#me` }, inLanguage: 'en' },
@@ -44,6 +47,7 @@ const jsonLd = {
   <div id="basecamp" data-cam="hb" data-stop="Base camp"><About /></div>
   <ElevationTimeline />
   <div id="ridge" data-cam="ridge" data-stop="Projects"><Projects /></div>
+  <div id="hut" data-cam="hut" data-stop="Reading hut" data-dusk><ReadingHut /></div>
   <div id="felsenegg" data-cam="felsenegg" data-stop="Contact"><Contact /></div>
   <Terminal />
   <KonamiEgg />

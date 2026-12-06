@@ -127,6 +127,7 @@ export async function initMapRoom(root: HTMLElement) {
   const frame = root.querySelector<HTMLElement>('.map-fixed')!;
   const edge = root.querySelector<HTMLElement>('[data-map-edge]');
   const navBar = document.getElementById('main-nav');
+  const duskEl = document.querySelector<HTMLElement>('[data-dusk]');
 
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'low-power' });
   if (!gl) { root.classList.add('no-webgl'); document.documentElement.classList.add('no-journey'); return; }
@@ -353,6 +354,8 @@ export async function initMapRoom(root: HTMLElement) {
       return camAtRoute(m, { el: 0.7, dist: 1.2, turn: 3.14, side }, wide);
     }
     // Felsenegg sits on the sheet's south edge: look back from just before it, steeply, to keep the edge out
+    // the reading hut, on the ridge before Felsenegg: looking back north at dusk
+    if (key === 'hut') return camAtRoute(stations.felsenegg - mix(1500, 1000, wide), { el: 0.85, dist: mix(0.8, 1.05, wide), turn: 3.0, side, sun: -0.6 }, wide);
     if (key === 'felsenegg') return camAtRoute(stations.felsenegg - mix(1300, 700, wide), { el: 1.0, dist: mix(0.72, 1, wide), turn: 3.14, side, sun: -0.9 }, wide);
     // the whole sheet, from above
     return { t: [0, RELIEF * 0.25, 0.02], az: 0.25, el: 1.05, dist: fitDist * 1.02, shift: 0, shiftY: 0, lift: 1, sun: -2.356 };
@@ -462,8 +465,14 @@ export async function initMapRoom(root: HTMLElement) {
     let animating = false;
     const dt = lastNow ? Math.min(0.05, (now - lastNow) / 1000) : 0.016;
     lastNow = now;
+    // dusk: while you are inside the reading hut the map outside goes dark
+    if (duskEl) {
+      const r = duskEl.getBoundingClientRect();
+      const inside = r.top < innerHeight * 0.5 && r.bottom > innerHeight * 0.5;
+      state.darkTarget = document.documentElement.classList.contains('dark') || state.headlamp || inside ? 1 : 0;
+    }
     if (Math.abs(state.dark - state.darkTarget) > 0.002) {
-      state.dark += (state.darkTarget - state.dark) * 0.12; animating = true;
+      state.dark += (state.darkTarget - state.dark) * 0.07; animating = true;
     } else state.dark = state.darkTarget;
     if (state.intro < 1) {
       if (!introStart) introStart = now;
