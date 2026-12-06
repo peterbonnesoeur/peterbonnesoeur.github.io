@@ -4,4 +4,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://www.maximebonnesoeur.ovh/sitemap.xml
+Sitemap: https://www.maximebonnesoeur.com/sitemap.xml

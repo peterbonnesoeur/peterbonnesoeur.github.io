@@ -1,4 +1,4 @@
-# maximebonnesoeur.ovh ^^
+# maximebonnesoeur.com ^^
 
 Personal portfolio website built with Astro, Tailwind CSS v4, and MDX.
 

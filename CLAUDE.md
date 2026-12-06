@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Maxime Bonnesoeur's personal portfolio — built with Astro 5, Tailwind CSS v4, and MDX. Deployed to GitHub Pages at `www.maximebonnesoeur.ovh`.
+Maxime Bonnesoeur's personal portfolio — built with Astro 5, Tailwind CSS v4, and MDX. Deployed to GitHub Pages at `www.maximebonnesoeur.com`.
 
 ## Commands
 
