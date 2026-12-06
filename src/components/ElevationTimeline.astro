@@ -2,7 +2,7 @@
 /**
  * The Ascent: the career walked up the real Uetliberg trail on the Map Room
  * behind the page (one stop per role, a crux card tied to a signpost on the
- * slope), then the roles in brief. In the field-guide variant only the roles in brief.
+ * slope), then the roles in brief.
  * Data: src/data/resume.json (sortYear → order, elevation → height).
  */
 import TopoDivider from './TopoDivider.astro';
@@ -44,11 +44,7 @@ function renderBold(text: string): string {
 }
 
 const roadbook = [...pts].reverse(); // newest first
-const variant = import.meta.env.PUBLIC_VARIANT || 'journey';
-const climb = variant !== 'guide';
-const lede = climb
-  ? `A career as a climb: ${entries.length} stops up the Uetliberg, +${totalGain} m of "career altitude". Scroll to climb, or jump to the roles in brief.`
-  : `${entries.length} stops up the Uetliberg, +${totalGain} m of "career altitude", newest first. The crux of each, then what came out of it.`;
+const lede = `A career as a climb: ${entries.length} stops up the Uetliberg, +${totalGain} m of "career altitude". Scroll to climb, or jump to the roles in brief.`;
 ---
 
 <section id="work" aria-labelledby="work-title" data-no-reveal>
@@ -62,11 +58,11 @@ const lede = climb
       lede={lede}
       id="work-title"
     />
-    {climb && <a href="#roadbook" class="eyebrow mt-6 inline-block text-trail-orange dark:text-trail-orange-dark underline underline-offset-4">Roles in brief ↓</a>}
+    <a href="#roadbook" class="eyebrow mt-6 inline-block text-trail-orange dark:text-trail-orange-dark underline underline-offset-4">Roles in brief ↓</a>
   </div>
 
   <!-- The climb: one stop per role, walked up the real trail behind the page -->
-  {climb && <ol class="climb" aria-label="The climb, stop by stop">
+  <ol class="climb" aria-label="The climb, stop by stop">
     {pts.map(p => {
       const side = p.i % 2 === 0 ? 'left' : 'right';
       const edu = p.type === 'education';
@@ -84,7 +80,7 @@ const lede = climb
         </li>
       );
     })}
-  </ol>}
+  </ol>
 
   <div id="roadbook" class="sheet max-w-6xl mx-auto px-6 pt-14 pb-16 scroll-mt-24">
   <h3 class="eyebrow mb-6 text-graphite dark:text-dim">Roles in brief</h3>
@@ -208,10 +204,10 @@ const lede = climb
     .crux-text { font-size: 23px; }
     .crux-outcome { font-size: 13px; }
   }
-  /* Split variant: the cards walk down the text column, the docked map follows */
-  :global(html[data-variant="split"]) .climb-step { min-height: 64svh; justify-content: center; align-items: center; }
+  /* the cards walk down the text column, the docked map follows */
+  .climb-step { min-height: 64svh; justify-content: center; align-items: center; }
   @media (max-width: 767px) {
-    :global(html[data-variant="split"]) .climb-step { min-height: 56svh; align-items: center; padding: 30svh 16px 0; }
+    .climb-step { min-height: 56svh; align-items: center; padding: 30svh 16px 0; }
   }
 
   .waypoint:target > div { animation: wp-flash 2s var(--ease-trail); }

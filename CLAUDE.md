@@ -13,7 +13,6 @@ npm run preview  # Preview built site locally
 python3 scripts/build-terrain.py <tile_dir>   # rebuild the Zürich heightmap (rarely)
 python3 scripts/build-runs.py <runs.json>     # redraw Strava runs (see docs/strava.md)
 python3 scripts/build-route.py                # redraw the home route
-PUBLIC_VARIANT=guide npm run build             # build homepage variant B (journey | guide | split; default journey)
 ```
 
 Before/after check for a release: `.claude/skills/before-after-release/` (SKILL.md + compare.mjs).
@@ -27,8 +26,8 @@ Push to `main` triggers automatic GitHub Actions deploy.
 - **Tailwind v4** loaded via `@tailwindcss/vite` Vite plugin, NOT PostCSS
 - **Content Collections** for blog (MDX) and projects (Markdown), schemas defined with Zod in `src/content.config.ts`
 - **Dark mode** via `html.dark` class, toggled by `ThemeToggle.astro`, persisted in `localStorage`
-- **Map Room journey** (`MapRoom.astro` + `src/scripts/map-room/`): raw WebGL2 relief of Zürich, fixed behind the whole homepage. The hero draws it in stages as you scroll (contours → shading → hachures/lake → lift into a 3D model → marked route); after that the camera flies between `[data-cam]` anchors on the page (`JourneyGap` stops, career stops `wp:N`). Three layout variants under review (`PUBLIC_VARIANT`, `html[data-variant]`, see `docs/proposals.md`): `journey` (map behind everything), `guide` (map in the hero only), `split` (map docks beside the text, a strip on phones). The canvas sizes itself to `.map-fixed`, so it can dock. Content sits on `.sheet` paper panels. Renders only on change (0 fps at rest). No WebGL → poster + `html.no-journey`; reduced motion → static
-- Overlays placed from the 3D projection: map labels, career signposts, the walker (a white-red-white blaze), the leader line, and the trail index (built from `[data-stop]` anchors with ids; a "current stop" pill on phones)
+- **Map Room journey** (`MapRoom.astro` + `src/scripts/map-room/`): raw WebGL2 relief of Zürich. The hero draws it in stages as you scroll (contours → shading → hachures/lake → lift into a 3D model → marked route). Then it docks, driven by scroll (`dockWindow()` in `map-room.ts`): on desktop into the left 44 % beside the text column, on phones into a strip under the nav whose lower edge rides the top of the incoming page. The canvas never resizes: a `clip-path` on `.map-fixed` plus an off-axis projection draw only the window (`html[data-docking]`, `[data-docked]`, `--dock`, `--strip-bottom`). Docked, the camera flies between `[data-cam]` anchors (base camp, career stops `wp:N`, ridge, Felsenegg). Content sits on `.sheet` paper panels. Renders only on change (0 fps at rest). No WebGL → poster + `html.no-journey`; reduced motion → static. The A/B/C layout review is closed: see `docs/proposals.md`
+- Overlays placed from the 3D projection: map labels, career signposts, the walker (a white-red-white blaze), the leader line, and the trail index (built from `[data-stop]` anchors with ids; on phones a "current stop" plate on the map strip that opens the list)
 - Home route: `terrain.json` `route` from `scripts/build-route.py` (hand-placed HB → Uto Kulm → Felsenegg, ridge snapped to the crest; not GPS), marked the Swiss way: yellow (Wanderweg) to Triemli, white-red-white (Bergwanderweg) up the hill
 - Terrain data: `public/terrain/zurich-dem.png` (heights in R/G, lake signed distance in B) + `src/data/terrain.json` (bounds, labels, route, Strava summary). Strava runs: `public/terrain/zurich-runs.bin` (line geometry, privacy-trimmed, no dates), drawn in lake-ink blue as "nerves" that fire one after another; never commit raw runs
 - Fonts are self-hosted via `@fontsource` (Instrument Serif, Inter Variable, JetBrains Mono); tool libraries (pdf.js 3.11.174, ExcelJS 4.4.0, marked) are copied from `node_modules` to `public/vendor` by `scripts/copy-vendor.mjs`: no CDN
@@ -48,9 +47,9 @@ Push to `main` triggers automatic GitHub Actions deploy.
 
 Each homepage section is a standalone `.astro` component in `src/components/`:
 - `MapRoom.astro` — the hero (title cartouche, stage legend) plus the fixed map layer and trail index
-- `JourneyGap.astro` — an open stretch between sheets where the map is the content (`cam`, `stop`)
+- `Nav.astro` — top bar; on phones a full-screen menu sheet kept outside `<nav>` (the bar's backdrop blur would trap a fixed child)
 - `About.astro` — "Base Camp": photo card (click easter egg), facts
-- `ElevationTimeline.astro` — "The Ascent": one stop per role (crux card tied to a signpost on the slope; not in the `guide` variant), then "Roles in brief" (1–2 outcomes visible, rest behind "more"); reads `resume.json` (`crux`, `show`), bold via `renderBold()`
+- `ElevationTimeline.astro` — "The Ascent": one stop per role (crux card tied to a signpost on the slope), then "Roles in brief" (1–2 outcomes visible, rest behind "more"); reads `resume.json` (`crux`, `show`), bold via `renderBold()`
 - `Projects.astro` — "Summit register" as a Swiss signpost: one yellow arm per entry (tip white-red-white = publication, white-blue-white = certificate), the open entry beside the post (inline on phones); filterable by `category`
 - `Contact.astro` — "Gipfelbuch" summit book; the form opens a prefilled mailto
 - `SectionSign.astro` — yellow signpost section header; `TopoDivider.astro` — red-white-red trail blaze divider

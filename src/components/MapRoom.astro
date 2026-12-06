@@ -54,6 +54,7 @@ const labelText: Record<string, string> = Object.fromEntries(
     <svg data-leader class="absolute inset-0 w-full h-full pointer-events-none"><line x1="0" y1="0" x2="0" y2="0" /></svg>
     <div data-marks class="absolute inset-0 pointer-events-none"></div>
   </div>
+  <div class="map-edge" data-map-edge aria-hidden="true"></div>
 
   <nav class="trail-index" aria-label="Trail index: jump to a stop">
     <button type="button" class="ti-current" data-ti-current aria-expanded="false" aria-controls="trail-stops"><i aria-hidden="true"></i><span>Stops</span><b aria-hidden="true">▴</b></button>
@@ -172,9 +173,12 @@ const labelText: Record<string, string> = Object.fromEntries(
   :global(html.dark) .trail-index :global(.ti-label) { color: var(--color-moonstone); background: color-mix(in srgb, var(--color-night) 90%, transparent); }
   @media (max-width: 767px) {
     /* phones: one pill says where you are; tap it for the list of stops */
-    .trail-index { right: 12px; top: auto; bottom: 12px; translate: 0 0; }
+    /* it sits on the map strip, bottom-left, like a plate on the post; the list drops over the page */
+    .trail-index { left: 10px; right: auto; top: calc(var(--strip-bottom, 34svh) - 46px); translate: 0 0; }
+    .trail-index[data-show] { opacity: 0; pointer-events: none; }
+    :global(html[data-docked]) .trail-index[data-show] { opacity: 1; pointer-events: auto; }
     .ti-current {
-      display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; margin-left: auto;
+      display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px;
       font: 600 11px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--color-slate);
       background: color-mix(in srgb, var(--color-parchment) 94%, transparent); border: 1px solid var(--color-slate);
       box-shadow: 0 6px 18px -8px rgb(0 0 0 / .4);
@@ -183,11 +187,12 @@ const labelText: Record<string, string> = Object.fromEntries(
     .ti-current span { max-width: 56vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ti-current b { font-size: 10px; transition: rotate .3s; }
     .trail-index[data-open] .ti-current b { rotate: 180deg; }
-    .trail-index { display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 8px; }
+    .trail-index { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
     .trail-index ol { display: none; padding: 6px 4px; background: var(--color-parchment); border: 1px solid var(--color-slate); box-shadow: 0 10px 30px -12px rgb(0 0 0 / .5); }
     .trail-index[data-open] ol { display: flex; }
     .trail-index ol::before { display: none; }
-    .trail-index :global(a) { flex-direction: row-reverse; justify-content: flex-start; padding: 10px 12px; }
+    .trail-index :global(a) { justify-content: flex-start; padding: 10px 14px 10px 12px; }
+    .trail-index :global(.ti-dot) { order: 0; }
     .trail-index :global(.ti-label) { opacity: 1; translate: 0 0; background: none; font-size: 12px; }
     :global(html.dark) :is(.ti-current, .trail-index ol) { background: var(--color-night); border-color: var(--color-moonstone); color: var(--color-moonstone); }
   }
@@ -228,18 +233,17 @@ const labelText: Record<string, string> = Object.fromEntries(
 
   .map-hint { opacity: calc(1 - var(--map-p, 0) * 4); }
 
-  /* Variant B, field guide: the map belongs to the hero only */
-  :global(html[data-variant="guide"]) .map-room { height: 260svh; }
-  :global(html[data-variant="guide"]) .map-fixed { position: sticky; inset: auto; top: 0; height: 100svh; margin-bottom: -100svh; }
-
-  /* Variant C, split: after the hero the map docks beside the text (a strip above it on phones) */
-  :global(html[data-variant="split"]) .map-fixed { transition: right .7s var(--ease-trail), top .7s var(--ease-trail), height .7s var(--ease-trail); }
-  @media (min-width: 768px) {
-    :global(html[data-variant="split"][data-docked]) .map-fixed { right: 56%; border-right: 1px solid var(--color-slate); }
-  }
+  /* Docking (map-room.ts dockWindow): the canvas stays full screen, a clip shows the window.
+     The legend leaves as the page comes up; on a phone the page then slides under the strip. */
+  .map-fixed { will-change: clip-path; }
+  .map-scene .map-legend { opacity: clamp(0, calc(1 - var(--dock, 0) * 2.2), 1); }
+  .map-edge { position: fixed; z-index: 31; left: 0; top: 0; width: 1px; height: 100svh; background: var(--color-slate); opacity: 0; pointer-events: none; box-shadow: 6px 0 18px -6px rgb(0 0 0 / .35); }
+  .map-edge[data-phone] { width: 100%; height: 1px; box-shadow: 0 6px 16px -6px rgb(0 0 0 / .45); }
+  :global(html.dark) .map-edge { background: var(--color-moonstone); }
+  :global(html.no-journey) .map-edge { display: none; }
+  :global(html[data-menu]) .trail-index { display: none; }
   @media (max-width: 767px) {
-    :global(html[data-variant="split"]) .map-fixed { bottom: auto; height: 100svh; }
-    :global(html[data-variant="split"][data-docked]) .map-fixed { top: 64px; height: 30svh; z-index: 30; border-bottom: 1px solid var(--color-slate); box-shadow: 0 8px 20px -14px rgb(0 0 0 / .6); }
+    :global(html[data-docked]) .map-fixed { z-index: 30; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -254,7 +258,7 @@ const labelText: Record<string, string> = Object.fromEntries(
       transform: translateY(calc(clamp(0, var(--map-p, 0) - 0.1, 0.2) * -200px));
     }
     .map-room:global(.no-webgl) .cartouche { opacity: 1; transform: none; }
-    .map-legend { opacity: clamp(0, calc((var(--map-p, 0) - 0.1) * 7), 1); }
+    .map-scene .map-legend { opacity: min(clamp(0, calc((var(--map-p, 0) - 0.1) * 7), 1), clamp(0, calc(1 - var(--dock, 0) * 2.2), 1)); }
     .map-stage:not([data-active]) { display: none; }
   }
 </style>
@@ -267,6 +271,10 @@ const labelText: Record<string, string> = Object.fromEntries(
     const open = !ti!.hasAttribute('data-open');
     ti!.toggleAttribute('data-open', open);
     tiBtn.setAttribute('aria-expanded', String(open));
+  });
+  // a tap anywhere else folds it away
+  document.addEventListener('click', e => {
+    if (ti?.hasAttribute('data-open') && !ti.contains(e.target as Node)) { ti.removeAttribute('data-open'); tiBtn?.setAttribute('aria-expanded', 'false'); }
   });
   ti?.addEventListener('click', e => {
     if ((e.target as HTMLElement).closest('a')) { ti.removeAttribute('data-open'); tiBtn?.setAttribute('aria-expanded', 'false'); }

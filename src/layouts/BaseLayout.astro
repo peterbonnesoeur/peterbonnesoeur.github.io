@@ -32,12 +32,10 @@ const {
 } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const ogImage = new URL(image, Astro.site).href;
-// Homepage layout under review (A journey, B guide, C split): one build each, see docs/proposals.md
-const variant = import.meta.env.PUBLIC_VARIANT || 'journey';
 ---
 
 <!doctype html>
-<html lang={lang} data-variant={variant}>
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />

@@ -124,9 +124,9 @@ export async function initMapRoom(root: HTMLElement) {
   const canvas = root.querySelector<HTMLCanvasElement>('canvas[data-map]')!;
   const meta: TerrainMeta = JSON.parse(root.dataset.terrain!);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // Layout variant (see src/pages/index.astro): journey | guide | split
-  const variant = document.documentElement.dataset.variant || 'journey';
   const frame = root.querySelector<HTMLElement>('.map-fixed')!;
+  const edge = root.querySelector<HTMLElement>('[data-map-edge]');
+  const navBar = document.getElementById('main-nav');
 
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'low-power' });
   if (!gl) { root.classList.add('no-webgl'); document.documentElement.classList.add('no-journey'); return; }
@@ -324,34 +324,36 @@ export async function initMapRoom(root: HTMLElement) {
   type Cam = { t: [number, number, number]; az: number; el: number; dist: number; shift: number; shiftY: number; lift: number; sun: number };
   const stations = R.stations;
   const lookAz = (a: [number, number], b: [number, number]) => Math.atan2(-(b[0] - a[0]), -(b[1] - a[1]));
-  const anchors = variant === 'guide' ? [] : [...document.querySelectorAll<HTMLElement>('[data-cam]')];
+  const anchors = [...document.querySelectorAll<HTMLElement>('[data-cam]')];
   const wpAnchors = anchors.filter(a => a.dataset.cam!.startsWith('wp:'));
   const nWp = wpAnchors.length;
   const wpMetres = (i: number) => mix(stations.triemli * 0.35, stations.uto, nWp > 1 ? i / (nWp - 1) : 1);
 
-  function camAtRoute(m: number, opts: { el?: number; dist?: number; side?: number; turn?: number; sun?: number }, wide: boolean): Cam {
+  // wf: how wide the map window is, 0 (portrait) .. 1 (landscape); continuous so docking never jumps
+  function camAtRoute(m: number, opts: { el?: number; dist?: number; side?: number; turn?: number; sun?: number }, wf: number): Cam {
     const a = routeAt(m - 120), b = routeAt(m + 120), c = routeAt(m);
     const t = world(c[0], c[1]);
     return {
       t: [t[0], t[1] + 0.02, t[2]],
       az: lookAz(a, b) + (opts.turn ?? 0.85),
       el: opts.el ?? 0.55,
-      dist: (opts.dist ?? 0.8) * (wide ? 1 : 1.45),
-      shift: wide && variant !== 'split' ? (opts.side ?? 0) * 0.32 : 0,
-      // on a phone the subject goes to the top third, the card takes the bottom
-      shiftY: wide || variant === 'split' ? 0 : 0.36,
+      dist: (opts.dist ?? 0.8) * mix(1.45, 1, wf),
+      shift: 0,
+      shiftY: 0,
       lift: 1,
       sun: opts.sun ?? -2.356,
     };
   }
-  function camFor(key: string, side: number, wide: boolean, fitDist: number): Cam {
+  function camFor(key: string, side: number, wide: number, fitDist: number): Cam {
     if (key === 'hb') return camAtRoute(0, { el: 0.72, dist: 1.25, turn: 0.4, side }, wide);
     if (key.startsWith('wp:')) return camAtRoute(wpMetres(Number(key.slice(3))), { side, turn: 0.95 }, wide);
     if (key === 'ridge') {
       const m = (stations.uto + stations.felsenegg) / 2;
-      return camAtRoute(m, { el: 0.6, dist: 1.55, turn: 1.45, side }, wide);
+      // looking back north along the ridge: Uto Kulm, the city and the lake, never the model's edge
+      return camAtRoute(m, { el: 0.7, dist: 1.2, turn: 3.14, side }, wide);
     }
-    if (key === 'felsenegg') return camAtRoute(stations.felsenegg, { el: 0.38, dist: 0.95, turn: 2.4, side, sun: -0.9 }, wide);
+    // Felsenegg sits on the sheet's south edge: look back from just before it, steeply, to keep the edge out
+    if (key === 'felsenegg') return camAtRoute(stations.felsenegg - mix(1300, 700, wide), { el: 1.0, dist: mix(0.72, 1, wide), turn: 3.14, side, sun: -0.9 }, wide);
     // the whole sheet, from above
     return { t: [0, RELIEF * 0.25, 0.02], az: 0.25, el: 1.05, dist: fitDist * 1.02, shift: 0, shiftY: 0, lift: 1, sun: -2.356 };
   }
@@ -401,6 +403,24 @@ export async function initMapRoom(root: HTMLElement) {
   state.darkTarget = state.dark;
   let queued = false;
   let w = 0, h = 0, lastNow = 0;
+
+  // ---- Docking: after the hero the map shrinks into a window beside the text
+  // (desktop: the left 44 %; phone: a strip under the nav). Driven by scroll, not a timer:
+  // on a phone the map's lower edge rides the top of the page coming up until it reaches
+  // the strip. The canvas never resizes; a clip and an off-axis projection do the work.
+  function dockWindow() {
+    const heroBottom = root.getBoundingClientRect().bottom;
+    if (w >= 768) {
+      const d = smooth(0, 1, (h - heroBottom) / (h * 0.75));
+      return { x: 0, y: 0, w: mix(w, Math.round(w * 0.44), d), h, d, phone: false };
+    }
+    const top = navBar?.offsetHeight ?? 64;
+    const stripH = Math.round(h * 0.3);
+    const bottom = Math.max(top + stripH, Math.min(h, heroBottom));
+    const d = Math.min(1, Math.max(0, (h - bottom) / (h - top - stripH)));
+    const y = top * smooth(0, 1, d);
+    return { x: 0, y, w, h: bottom - y, d, phone: true };
+  }
 
   const request = () => {
     if (queued) return;
@@ -453,8 +473,9 @@ export async function initMapRoom(root: HTMLElement) {
 
     const p = state.p;
     const lift0 = smooth(0.34, 0.78, p);
-    const aspect = w / Math.max(h, 1);
-    const wide = aspect > 1.15;
+    const win = dockWindow();
+    const aspect = win.w / Math.max(win.h, 1);
+    const wide = smooth(0.95, 1.35, aspect);
     const fov = (30 * Math.PI) / 180;
     const coverDist = Math.min(1 / Math.tan(fov / 2), 1 / (Math.tan(fov / 2) * aspect)) * 0.98;
     const fitDist = Math.max(1 / Math.tan(fov / 2), 1 / (Math.tan(fov / 2) * aspect)) * 1.05;
@@ -464,7 +485,7 @@ export async function initMapRoom(root: HTMLElement) {
       t: [mix(0, -0.12, lift0), RELIEF * 0.3 * lift0, mix(0, 0.1, lift0)],
       az: mix(0, 0.55, lift0), el: mix(Math.PI / 2 - 0.0001, 0.6, lift0),
       dist: mix(coverDist, Math.max(fitDist * 0.95, 2.6), lift0),
-      shift: wide ? 0.32 * lift0 : 0, shiftY: 0, lift: lift0, sun: -2.356,
+      shift: 0.32 * lift0 * wide * (1 - win.d), shiftY: 0, lift: lift0, sun: -2.356,
     };
 
     // Beyond the hero: fly between the anchors on the page
@@ -497,6 +518,20 @@ export async function initMapRoom(root: HTMLElement) {
     const lift = cam.lift;
     const vp = mul(perspective(fov, aspect, 0.02, 20), view(cam.t, cam.az, cam.el, cam.dist));
     for (let c = 0; c < 4; c++) { vp[c * 4] += cam.shift * vp[c * 4 + 3]; vp[c * 4 + 1] += cam.shiftY * vp[c * 4 + 3]; }
+    // off-axis: the window's clip space mapped into the full canvas
+    const sx = win.w / w, sy = win.h / h, tx = (2 * (win.x + win.w / 2)) / w - 1, ty = 1 - (2 * (win.y + win.h / 2)) / h;
+    for (let c = 0; c < 4; c++) { vp[c * 4] = vp[c * 4] * sx + tx * vp[c * 4 + 3]; vp[c * 4 + 1] = vp[c * 4 + 1] * sy + ty * vp[c * 4 + 3]; }
+    const clip = `inset(${win.y.toFixed(1)}px ${(w - win.x - win.w).toFixed(1)}px ${(h - win.y - win.h).toFixed(1)}px ${win.x.toFixed(1)}px)`;
+    if (frame.style.clipPath !== clip) frame.style.clipPath = clip;
+    document.documentElement.toggleAttribute('data-docking', win.d > 0);
+    // phone: once the strip is in place the page slides under it
+    document.documentElement.toggleAttribute('data-docked', win.d >= 0.98);
+    if (win.phone) document.documentElement.style.setProperty('--strip-bottom', `${(win.y + win.h).toFixed(0)}px`);
+    if (edge) {
+      edge.toggleAttribute('data-phone', win.phone);
+      edge.style.opacity = String(Math.min(1, win.d * 4));
+      edge.style.transform = win.phone ? `translate3d(0, ${(win.y + win.h).toFixed(1)}px, 0)` : `translate3d(${(win.x + win.w).toFixed(1)}px, 0, 0)`;
+    }
 
     gl!.useProgram(prog);
     gl!.uniformMatrix4fv(u.viewProj, false, vp);
@@ -513,6 +548,9 @@ export async function initMapRoom(root: HTMLElement) {
     gl!.uniform1f(u.sunAz, cam.sun + state.sunOff);
 
     const bg = state.dark;
+    const dprS = canvas.width / Math.max(w, 1);
+    gl!.enable(gl!.SCISSOR_TEST);
+    gl!.scissor(Math.floor(win.x * dprS), Math.floor((h - win.y - win.h) * dprS), Math.ceil(win.w * dprS) + 1, Math.ceil(win.h * dprS) + 1);
     gl!.clearColor(mix(0.953, 0.078, bg), mix(0.933, 0.075, bg), mix(0.894, 0.06, bg), 1);
     gl!.clear(gl!.COLOR_BUFFER_BIT | gl!.DEPTH_BUFFER_BIT);
     gl!.bindVertexArray(vao);
@@ -569,13 +607,16 @@ export async function initMapRoom(root: HTMLElement) {
     const labelAlpha = smooth(0.4, 0.52, p) * (climbAlpha > 0.5 ? 0.5 : 1);
     for (const l of labels) {
       const [x, y, z] = world(l.uv[0], l.uv[1], lift);
-      place(l.el, project(vp, x, y + 0.004, z), labelAlpha);
+      const q = project(vp, x, y + 0.004, z);
+      // a label past the window edge would be cut in half by the clip: let it go instead
+      const inside = q.x > win.x + 8 && q.x < win.x + win.w - 40 && q.y > win.y + 10 && q.y < win.y + win.h - 6;
+      place(l.el, q, inside ? labelAlpha : 0);
     }
     const flagAlpha = Math.max(climbAlpha, 0);
     flags.forEach((f, i) => {
       const [x, y, z] = world(f.uv[0], f.uv[1], lift);
       // small screens: only the signpost you are at, the others would crowd the slope
-      place(f.el, project(vp, x, y + 0.004, z), flagAlpha * (i === activeWp ? 1 : w < 640 || h < 420 ? 0 : 0.55));
+      place(f.el, project(vp, x, y + 0.004, z), flagAlpha * (i === activeWp ? 1 : win.w < 640 || win.h < 420 ? 0 : 0.55));
       f.el.toggleAttribute('data-active', i === activeWp);
     });
     if (climbAt >= 0) {
@@ -596,18 +637,17 @@ export async function initMapRoom(root: HTMLElement) {
       const fromY = Math.min(Bt - 12, Math.max(T + 12, q.y));
       leader.setAttribute('x1', fromX.toFixed(1)); leader.setAttribute('y1', fromY.toFixed(1));
       leader.setAttribute('x2', q.x.toFixed(1)); leader.setAttribute('y2', q.y.toFixed(1));
-      leader.style.opacity = String(r.bottom > 0 && r.top < h ? flagAlpha : 0);
+      leader.style.opacity = String(r.bottom > 0 && r.top < h && !win.phone ? flagAlpha : 0);
     } else leader.style.opacity = '0';
 
     stopLinks.forEach((a, i) => a.toggleAttribute('data-here', i === activeStop));
     if (stopNow && activeStop >= 0) stopNow.textContent = stops[activeStop].dataset.stop!;
     index?.closest('nav')?.toggleAttribute('data-show', p >= 0.98 && anchors.length > 0);
-    // split layout: once the hero is done the map docks beside the text (above it on phones)
-    if (variant === 'split') document.documentElement.toggleAttribute('data-docked', p >= 0.999);
 
     const stage = p < 0.06 ? 0 : p < 0.22 ? 1 : p < 0.34 ? 2 : p < 0.64 ? 3 : 4;
     stages.forEach(s => s.toggleAttribute('data-active', Number(s.dataset.stage) === stage));
     root.style.setProperty('--map-p', p.toFixed(3));
+    root.style.setProperty('--dock', win.d.toFixed(3));
 
     if (!root.classList.contains('ready')) root.classList.add('ready');
     if (animating) request();

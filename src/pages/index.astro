@@ -7,16 +7,10 @@ import Projects from '../components/Projects.astro';
 import Contact from '../components/Contact.astro';
 import Terminal from '../components/Terminal.astro';
 import KonamiEgg from '../components/KonamiEgg.astro';
-import JourneyGap from '../components/JourneyGap.astro';
-import terrain from '../data/terrain.json';
 import resume from '../data/resume.json';
 
-const km = (terrain.route.lengthMeters / 1000).toFixed(1);
-// Layout under review, one build each (docs/proposals.md):
-// journey = A, the map behind the whole page; guide = B, map in the hero only; split = C, map docked beside the text
-const variant = import.meta.env.PUBLIC_VARIANT || 'journey';
-const journey = variant === 'journey';
-const split = variant === 'split';
+// After the hero the map docks beside the text (a strip above it on phones) and follows
+// the [data-cam] stops below: base camp, the career climb, the ridge, Felsenegg.
 
 const site = 'https://www.maximebonnesoeur.ovh/';
 const jsonLd = {
@@ -47,14 +41,10 @@ const jsonLd = {
 
 <BaseLayout jsonLd={jsonLd}>
   <MapRoom />
-  {journey && <JourneyGap cam="hb" id="basecamp" stop="Base camp" place="Zürich HB" alt="408 m" note="Base camp. Every walk starts at the station." />}
-  {split ? <div id="basecamp" data-cam="hb" data-stop="Base camp"><About /></div> : <About />}
+  <div id="basecamp" data-cam="hb" data-stop="Base camp"><About /></div>
   <ElevationTimeline />
-  {journey && <JourneyGap cam="ridge" id="ridge" stop="Projects" place="The ridge" alt="Planetenweg" note="Along the ridge to the signpost." />}
-  {split ? <div id="ridge" data-cam="ridge" data-stop="Projects"><Projects /></div> : <Projects />}
-  {journey && <JourneyGap cam="felsenegg" id="felsenegg" stop="Contact" place="Felsenegg" alt="804 m" note="End of the ridge. Sign the book." />}
-  {split ? <div id="felsenegg" data-cam="felsenegg" data-stop="Contact"><Contact /></div> : <Contact />}
-  {journey && <JourneyGap cam="sheet" place="Sheet 1091" alt={`${km} km`} note="The whole walk, from above." />}
+  <div id="ridge" data-cam="ridge" data-stop="Projects"><Projects /></div>
+  <div id="felsenegg" data-cam="felsenegg" data-stop="Contact"><Contact /></div>
   <Terminal />
   <KonamiEgg />
 </BaseLayout>

@@ -21,30 +21,22 @@ const filters = [
 ];
 const kind: Record<string, string> = { project: 'Project', publication: 'Publication', certification: 'Certificate', education: 'Education' };
 const pad2 = (k: number) => String(k).padStart(2, '0');
+const count = (id: string) => (id === 'all' ? projects.length : projects.filter(p => p.data.category === id).length);
 ---
 
 <section id="projects" aria-labelledby="projects-title" class="sheet max-w-6xl mx-auto px-6 py-20">
   <TopoDivider />
   <SectionSign waypoint="03" place="Summit Log" time="2 min" title="The summit register" lede="Things I've built, published and certified, on one signpost. Pick a direction." id="projects-title" />
 
-  <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 mb-8 border-b border-slate/70 dark:border-moonstone/40">
-    <div class="flex flex-wrap gap-0" role="group" aria-label="Filter entries">
-      {filters.map((f, i) => (
-        <button
-          type="button"
-          class="filter-btn -mb-px px-4 py-2 text-[12px] uppercase tracking-[0.14em] border border-transparent text-graphite dark:text-dim hover:text-slate dark:hover:text-moonstone aria-pressed:border-slate/70 aria-pressed:border-b-parchment aria-pressed:bg-parchment aria-pressed:text-slate dark:aria-pressed:border-moonstone/40 dark:aria-pressed:border-b-night dark:aria-pressed:bg-night dark:aria-pressed:text-moonstone cursor-pointer transition-colors"
-          data-filter={f.id}
-          aria-pressed={i === 0 ? 'true' : 'false'}
-        >
-          {f.label}
-        </button>
-      ))}
-    </div>
-    <p class="sp-legend pb-2 flex flex-wrap gap-x-5 gap-y-1 text-[11px] font-mono text-graphite dark:text-dim" aria-hidden="true">
-      <span><i class="sp-chip sp-chip--project"></i>Project</span>
-      <span><i class="sp-chip sp-chip--publication"></i>Publication</span>
-      <span><i class="sp-chip sp-chip--certification"></i>Certificate</span>
-    </p>
+  <!-- Filter: one plate per kind, its chip is the trail marking of that kind -->
+  <div class="sp-filter mb-8" role="group" aria-label="Filter entries">
+    {filters.map((f, i) => (
+      <button type="button" class="filter-btn" data-filter={f.id} aria-pressed={i === 0 ? 'true' : 'false'}>
+        {f.id === 'all' ? <i class="sp-chip sp-chip--all" aria-hidden="true"></i> : <i class:list={['sp-chip', `sp-chip--${f.id}`]} aria-hidden="true"></i>}
+        <span>{f.label}</span>
+        <span class="sp-count" aria-label={`${count(f.id)} entries`}>{count(f.id)}</span>
+      </button>
+    ))}
   </div>
 
   <div class="sp" data-signpost>
@@ -91,6 +83,30 @@ const pad2 = (k: number) => String(k).padStart(2, '0');
 </section>
 
 <style>
+  .sp-filter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--color-slate); }
+  @media (min-width: 640px) { .sp-filter { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 44rem; } }
+  .filter-btn {
+    display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 12px; cursor: pointer;
+    font: 500 11px/1.1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; text-align: left;
+    color: var(--color-graphite); background: transparent; border: 0 solid var(--color-stone);
+    transition: background .2s, color .2s;
+  }
+  .filter-btn:nth-child(odd) { border-right-width: 1px; }
+  .filter-btn:nth-child(-n+2) { border-bottom-width: 1px; }
+  @media (min-width: 640px) {
+    .filter-btn { border-width: 0 1px 0 0 !important; }
+    .filter-btn:last-child { border-right-width: 0 !important; }
+  }
+  .filter-btn:hover { color: var(--color-slate); }
+  .filter-btn[aria-pressed="true"] { color: #1F1D1A; background: var(--color-signal); }
+  .filter-btn .sp-chip { margin: 0; flex-shrink: 0; }
+  .sp-count { margin-left: auto; font-size: 10px; opacity: .7; }
+  .sp-chip--all { background: linear-gradient(90deg, var(--color-signal) 0 33%, var(--color-ridge-red) 33% 67%, var(--color-alpine) 67%); }
+  :global(html.dark) .sp-filter { border-color: var(--color-moonstone); }
+  :global(html.dark) .filter-btn { color: var(--color-dim); border-color: var(--color-campfire-border); }
+  :global(html.dark) .filter-btn:hover { color: var(--color-moonstone); }
+  :global(html.dark) .filter-btn[aria-pressed="true"] { color: #1F1D1A; background: var(--color-signal); }
+
   .sp-chip { display: inline-block; width: 18px; height: 8px; margin-right: 6px; vertical-align: 1px; border: 1px solid rgb(0 0 0 / .25); }
   .sp-chip--project { background: var(--color-signal); }
   .sp-chip--publication { background: linear-gradient(var(--color-ridge-red), var(--color-ridge-red)) center / 100% 34% no-repeat, #fff; }

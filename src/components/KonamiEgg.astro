@@ -22,7 +22,7 @@
     window.dispatchEvent(new CustomEvent('trailmode'));
 
     // Rename nav links
-    document.querySelectorAll('#main-nav a').forEach(link => {
+    document.querySelectorAll('#main-nav a, #mobile-menu [data-nav-label]').forEach(link => {
       const text = link.textContent?.trim() || '';
       if (renames[text]) link.textContent = renames[text];
     });
