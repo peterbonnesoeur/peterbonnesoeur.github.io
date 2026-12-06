@@ -160,11 +160,16 @@
       "author": "Yuval Noah Harari",
       "year": null,
       "status": "read",
-      "grade": "?",
+      "grade": "A",
       "spine": "lake",
-      "hook": "",
-      "take": "",
-      "stuck": [],
+      "hook": "Intelligence is leaving consciousness behind.",
+      "take": "It used to be a B. Working in AI in 2026, it became an A: written in 2015, it reads uncomfortably like today. What worries me now is a class of people who want to be immortal and carry an always-right mentality, without any space for contribution. Adler would say that is exactly backwards.",
+      "stuck": [
+        "Dataism",
+        "A useless class, not just unemployed",
+        "Intelligence is decoupling from consciousness",
+        "After famine, plague and war: immortality, happiness, divinity"
+      ],
       "essays": []
     },
     {
